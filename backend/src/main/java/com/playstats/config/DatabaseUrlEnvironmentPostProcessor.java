@@ -8,9 +8,11 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import org.apache.commons.logging.Log;
 import org.springframework.boot.EnvironmentPostProcessor;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.context.config.ConfigDataEnvironmentPostProcessor;
+import org.springframework.boot.logging.DeferredLogFactory;
 import org.springframework.core.Ordered;
 import org.springframework.core.env.ConfigurableEnvironment;
 import org.springframework.core.env.MapPropertySource;
@@ -31,16 +33,30 @@ public class DatabaseUrlEnvironmentPostProcessor implements EnvironmentPostProce
 	/** libpq query parameter names whose JDBC names differ. */
 	private static final Map<String, String> PARAMETER_NAMES = Map.of("channel_binding", "channelBinding");
 
+	private final Log log;
+
+	public DatabaseUrlEnvironmentPostProcessor(DeferredLogFactory logFactory) {
+		this.log = logFactory.getLog(DatabaseUrlEnvironmentPostProcessor.class);
+	}
+
 	@Override
 	public void postProcessEnvironment(ConfigurableEnvironment environment, SpringApplication application) {
-		if (StringUtils.hasText(environment.getProperty("DB_URL"))) {
+		String dbUrl = environment.getProperty("DB_URL");
+		if (StringUtils.hasText(dbUrl)) {
+			// Says which setting won, so a stale DB_URL on a host is easy to spot in the logs
+			log.info("Database from DB_URL: " + dbUrl.replaceAll("\\?.*", "") + ", user "
+					+ environment.getProperty("POSTGRES_USER", "(default)"));
 			return;
 		}
 		for (String source : SOURCES) {
 			String url = environment.getProperty(source);
 			if (StringUtils.hasText(url)) {
+				Map<String, Object> properties = toDataSourceProperties(url);
 				environment.getPropertySources()
-					.addFirst(new MapPropertySource("databaseUrl(" + source + ")", toDataSourceProperties(url)));
+					.addFirst(new MapPropertySource("databaseUrl(" + source + ")", properties));
+				log.info("Database from " + source + ": "
+						+ properties.get("spring.datasource.url").toString().replaceAll("\\?.*", "") + ", user "
+						+ properties.get("spring.datasource.username"));
 				return;
 			}
 		}

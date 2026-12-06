@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.Map;
+import java.util.function.Supplier;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.SpringApplication;
@@ -16,7 +17,8 @@ class DatabaseUrlEnvironmentPostProcessorTest {
 	private static final String NEON_DIRECT =
 			"postgresql://neondb_owner:secret@ep-x.eu-central-1.aws.neon.tech/neondb?sslmode=require";
 
-	private final DatabaseUrlEnvironmentPostProcessor processor = new DatabaseUrlEnvironmentPostProcessor();
+	private final DatabaseUrlEnvironmentPostProcessor processor =
+			new DatabaseUrlEnvironmentPostProcessor(Supplier::get);
 
 	@Test
 	void convertsNeonConnectionStringToJdbcSettings() {
