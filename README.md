@@ -1,5 +1,7 @@
 # PlayStats
 
+[![Backend CI](https://github.com/AndriiMieshkov/PlayStats/actions/workflows/backend.yml/badge.svg)](https://github.com/AndriiMieshkov/PlayStats/actions/workflows/backend.yml)
+
 A mini-game platform with leaderboards and analytics. Players play small HTML5 games, scores and gameplay events go to a Java backend, and a dashboard shows the stats.
 
 > 🚧 Work in progress
@@ -23,7 +25,7 @@ A mini-game platform with leaderboards and analytics. Players play small HTML5 g
 - Global and weekly leaderboards
 - Gameplay analytics (start / finish / drop-off funnel)
 - Dashboard with plays per day, completion rate and top players
-- OpenAPI / Swagger docs
+- OpenAPI / Swagger docs ✅
 
 ## Project structure
 
@@ -54,11 +56,14 @@ The backend reads `../.env` automatically; Flyway applies migrations on startup.
 ```bash
 cd backend
 ./gradlew test      # run tests (spins up a throwaway Postgres via Testcontainers)
+./gradlew check     # tests + coverage gate (min 80% lines); report: build/reports/jacoco/test/html/index.html
 ./gradlew bootRun   # start API on http://localhost:8080 (change with SERVER_PORT in .env)
 curl localhost:8080/api/health
 ```
 
 ## API
+
+Interactive docs: **http://localhost:8080/swagger-ui.html** (OpenAPI JSON at `/v3/api-docs`). Use **Authorize** with a token from register/login to try protected endpoints.
 
 | Method | Path | Auth | Description |
 |--------|------|------|-------------|
