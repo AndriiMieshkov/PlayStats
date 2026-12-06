@@ -13,6 +13,6 @@
 | 8 | CI: GitHub Actions | ✅ |
 | 9 | Games: Stack Tower + Memory Flip (original pixel art), JS SDK | ✅ |
 | 10 | Dashboard: React + Vite + TS, Recharts, stat tiles, funnel, leaderboard | ✅ |
-| 11 | Deploy: Dockerfile, Render, Neon, Vercel | 🔧 config ready, follow docs/DEPLOY.md |
+| 11 | Deploy: Dockerfile, Render, Neon, Vercel | ✅ |
 
 QA pass before deploy: security review and fixes, anti-cheat play sessions, request guard, CORS tightening, fake-request tests, responsive check on 320–1440 px, component and game-logic tests.

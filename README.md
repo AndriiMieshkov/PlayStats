@@ -10,9 +10,9 @@ A mini-game platform with leaderboards and analytics. Players play small HTML5 g
 
 | | |
 |---|---|
-| 🎮 Games | _link after deploy_ |
-| 📊 Dashboard | _link after deploy_ |
-| 📖 API docs | _link after deploy_ (`/swagger-ui.html`) |
+| 🎮 Games | https://playstats-games-one.vercel.app |
+| 📊 Dashboard | https://playstats-dashboard.vercel.app |
+| 📖 API docs | https://playstats-api.onrender.com/swagger-ui.html |
 
 The API runs on a free plan that sleeps when idle, so the first request can take up to a minute ("Waking the server…").
 
