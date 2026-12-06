@@ -6,8 +6,8 @@
 | 1 | Backend scaffold: Spring Boot 4, Gradle, `/api/health` | ✅ |
 | 2 | Local DB: Docker Compose Postgres, Flyway, `players` table | ✅ |
 | 3 | Auth: register/login, BCrypt, JWT | ✅ |
-| 4 | Games + score submission with validation | ⬜ |
-| 5 | Leaderboards: global and weekly | ⬜ |
+| 4 | Games + score submission with validation | ✅ |
+| 5 | Leaderboards: global and weekly | ✅ |
 | 6 | Analytics events and aggregation | ⬜ |
 | 7 | Tests (JUnit, Testcontainers) + OpenAPI | ⬜ |
 | 8 | CI: GitHub Actions | ⬜ |

@@ -3,3 +3,5 @@ playstats:
   jwt:
     secret: test-secret-test-secret-test-secret-0123456789
     expiration: 15m
+  scores:
+    max-submissions-per-minute: 10 # pinned so tests don't depend on a local .env

@@ -75,6 +75,20 @@ class AuthIntegrationTest {
 	}
 
 	@Test
+	void usernamesAreCaseInsensitive() throws Exception {
+		String username = "Case_" + uniqueUsername();
+		register(username, username + "@example.com", "password123").andExpect(status().isCreated());
+
+		register(username.toLowerCase(), "other_" + username + "@example.com", "password123")
+			.andExpect(status().isConflict())
+			.andExpect(jsonPath("$.detail").value("Username is already taken"));
+		// Login works with any casing and returns the name as registered
+		login(username.toUpperCase(), "password123")
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.player.username").value(username));
+	}
+
+	@Test
 	void invalidRegistrationReturnsFieldErrors() throws Exception {
 		register("a!", "not-an-email", "short")
 			.andExpect(status().isBadRequest())

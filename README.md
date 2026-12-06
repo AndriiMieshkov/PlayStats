@@ -66,5 +66,13 @@ curl localhost:8080/api/health
 | POST | `/api/auth/register` | – | Create account → `{ token, expiresAt, player }` |
 | POST | `/api/auth/login` | – | Log in with username + password → `{ token, expiresAt, player }` |
 | GET | `/api/players/me` | Bearer JWT | Current player |
+| GET | `/api/games` | – | List games |
+| POST | `/api/games/{slug}/scores` | Bearer JWT | Submit `{ score, durationMs }` → saved score + `personalBest` |
+| GET | `/api/games/{slug}/leaderboard?period=all\|week&limit=10` | – | Each player's best score, ranked (ties → earliest) |
+| GET | `/api/players/me/scores` | Bearer JWT | Best score per game + 20 most recent scores |
+
+The weekly leaderboard covers the current calendar week (Monday 00:00 UTC onward). Usernames are case-insensitive.
+
+Score submissions are checked server-side: each game has a max score, a minimum session length and a max points-per-second rate (422 if violated), and each player is limited to `SCORES_MAX_PER_MINUTE` submissions per minute (429 with `Retry-After`).
 
 Errors use RFC 9457 problem-detail JSON (`{ status, title, detail, errors? }`).

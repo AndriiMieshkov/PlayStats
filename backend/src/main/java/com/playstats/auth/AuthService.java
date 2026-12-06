@@ -33,7 +33,7 @@ public class AuthService {
 	@Transactional
 	public AuthResponse register(RegisterRequest request) {
 		String email = request.email().trim().toLowerCase(Locale.ROOT);
-		if (playerRepository.existsByUsername(request.username())) {
+		if (playerRepository.existsByUsernameIgnoreCase(request.username())) {
 			throw new ConflictException("Username is already taken");
 		}
 		if (playerRepository.existsByEmail(email)) {
@@ -53,7 +53,7 @@ public class AuthService {
 
 	@Transactional(readOnly = true)
 	public AuthResponse login(LoginRequest request) {
-		Player player = playerRepository.findByUsername(request.username())
+		Player player = playerRepository.findByUsernameIgnoreCase(request.username())
 			.filter(p -> passwordEncoder.matches(request.password(), p.getPasswordHash()))
 			.orElseThrow(() -> new BadCredentialsException("Invalid username or password"));
 		return toResponse(player);
