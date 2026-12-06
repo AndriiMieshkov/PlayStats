@@ -34,13 +34,15 @@ public class ScoreController {
 	}
 
 	@Operation(summary = "Submit a score", security = @SecurityRequirement(name = BEARER_AUTH),
-			description = "Checked against the game's max score, minimum session length and max points per second. "
-					+ "Each player can submit a limited number of scores per minute.")
+			description = "Send the sessionId whose start event the game recorded. The server measures the session "
+					+ "length itself and checks the score against the game's max score, minimum session length and "
+					+ "max points per second. One score per session; limited submissions per minute.")
 	@ApiResponse(responseCode = "201", description = "Score saved; personalBest tells if it beat the player's previous best")
 	@ApiResponse(responseCode = "400", description = "Invalid request body")
 	@ApiResponse(responseCode = "401", description = "Missing or invalid token")
 	@ApiResponse(responseCode = "404", description = "Unknown game")
-	@ApiResponse(responseCode = "422", description = "Score failed a plausibility check")
+	@ApiResponse(responseCode = "409", description = "This session already has a score")
+	@ApiResponse(responseCode = "422", description = "Unknown session, or the score failed a plausibility check")
 	@ApiResponse(responseCode = "429", description = "Too many submissions; see Retry-After")
 	@PostMapping("/api/games/{slug}/scores")
 	@ResponseStatus(HttpStatus.CREATED)

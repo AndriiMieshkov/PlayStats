@@ -17,7 +17,8 @@ public class Player {
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
 	private Long id;
 
-	@Column(nullable = false, unique = true, length = 32)
+	/** Unique case-insensitively (index on lower(username), see V3 migration). */
+	@Column(nullable = false, length = 32)
 	private String username;
 
 	@Column(nullable = false, unique = true)

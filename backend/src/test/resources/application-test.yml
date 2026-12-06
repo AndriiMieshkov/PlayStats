@@ -3,6 +3,12 @@ playstats:
   jwt:
     secret: test-secret-test-secret-test-secret-0123456789
     expiration: 15m
+  auth:
+    max-logins-per-minute: 10
+    # All tests share one IP and register many players; the limiters themselves are unit-tested
+    max-registrations-per-minute: 100000
+  request-guard:
+    requests-per-minute: 100000
   scores:
     max-submissions-per-minute: 10 # pinned so tests don't depend on a local .env
   analytics:

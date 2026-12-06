@@ -17,12 +17,7 @@ public final class TestAuth {
 	}
 
 	/** @param authHeader value for the {@code Authorization} header */
-	public record TestPlayer(String username, String authHeader) {
-	}
-
-	/** Registers a fresh player and returns an {@code Authorization} header value for it. */
-	public static String registerNewPlayer(MockMvc mockMvc) throws Exception {
-		return registerPlayer(mockMvc).authHeader();
+	public record TestPlayer(long id, String username, String authHeader) {
 	}
 
 	/** Registers a fresh player with a random username. */
@@ -35,7 +30,8 @@ public final class TestAuth {
 					""".formatted(username, username)))
 			.andExpect(status().isCreated())
 			.andReturn().getResponse().getContentAsString();
-		return new TestPlayer(username, "Bearer " + JsonPath.read(body, "$.token"));
+		Number id = JsonPath.read(body, "$.player.id");
+		return new TestPlayer(id.longValue(), username, "Bearer " + JsonPath.read(body, "$.token"));
 	}
 
 }

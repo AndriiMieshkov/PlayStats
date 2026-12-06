@@ -6,16 +6,23 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.time.Duration;
+import java.util.UUID;
+
+import org.hamcrest.Matchers;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
 import com.playstats.IntegrationTest;
 import com.playstats.TestAuth;
+import com.playstats.TestAuth.TestPlayer;
+import com.playstats.TestSessions;
 
 /** Uses "stack-tower": max score 1000, min duration 3000 ms, max 5 points per second. */
 @IntegrationTest
@@ -26,84 +33,135 @@ class ScoreIntegrationTest {
 	@Autowired
 	private MockMvc mockMvc;
 
-	private String auth;
+	@Autowired
+	private JdbcTemplate jdbcTemplate;
+
+	private TestPlayer player;
 
 	@BeforeEach
 	void setUp() throws Exception {
-		auth = TestAuth.registerNewPlayer(mockMvc);
+		player = TestAuth.registerPlayer(mockMvc);
 	}
 
 	@Test
 	void validScoreIsSavedAndTracksPersonalBest() throws Exception {
-		submit(GAME, 50, 30_000)
+		play(GAME, 50, Duration.ofSeconds(30))
 			.andExpect(status().isCreated())
 			.andExpect(jsonPath("$.id").exists())
 			.andExpect(jsonPath("$.game").value(GAME))
 			.andExpect(jsonPath("$.score").value(50))
 			.andExpect(jsonPath("$.personalBest").value(true));
 
-		submit(GAME, 40, 30_000).andExpect(jsonPath("$.personalBest").value(false));
-		submit(GAME, 60, 30_000).andExpect(jsonPath("$.personalBest").value(true));
+		play(GAME, 40, Duration.ofSeconds(30)).andExpect(jsonPath("$.personalBest").value(false));
+		play(GAME, 60, Duration.ofSeconds(30)).andExpect(jsonPath("$.personalBest").value(true));
+	}
+
+	@Test
+	void durationIsMeasuredByTheServer() throws Exception {
+		play(GAME, 50, Duration.ofSeconds(30))
+			.andExpect(jsonPath("$.durationMs", Matchers.allOf(
+					Matchers.greaterThanOrEqualTo(30_000), Matchers.lessThan(40_000))));
 	}
 
 	@Test
 	void requiresAuthentication() throws Exception {
 		mockMvc.perform(post("/api/games/{slug}/scores", GAME)
 			.contentType(MediaType.APPLICATION_JSON)
-			.content("{\"score\": 50, \"durationMs\": 30000}"))
+			.content(body(50, UUID.randomUUID())))
 			.andExpect(status().isUnauthorized());
 	}
 
 	@Test
 	void unknownGameIsNotFound() throws Exception {
-		submit("no-such-game", 50, 30_000).andExpect(status().isNotFound());
+		submit("no-such-game", 50, UUID.randomUUID()).andExpect(status().isNotFound());
 	}
 
 	@Test
 	void invalidBodyIsBadRequest() throws Exception {
-		submit(GAME, -1, 0)
+		mockMvc.perform(post("/api/games/{slug}/scores", GAME)
+			.header(HttpHeaders.AUTHORIZATION, player.authHeader())
+			.contentType(MediaType.APPLICATION_JSON)
+			.content("{\"score\": -1}"))
 			.andExpect(status().isBadRequest())
 			.andExpect(jsonPath("$.errors.score").exists())
-			.andExpect(jsonPath("$.errors.durationMs").exists());
+			.andExpect(jsonPath("$.errors.sessionId").exists());
+	}
+
+	@Test
+	void scoreNeedsASessionTheServerSawStart() throws Exception {
+		submit(GAME, 50, UUID.randomUUID())
+			.andExpect(status().isUnprocessableContent())
+			.andExpect(jsonPath("$.detail").value("No started play session found for this score"));
+
+		// A session started by another player can't be claimed
+		TestPlayer other = TestAuth.registerPlayer(mockMvc);
+		UUID othersSession = TestSessions.startedAgo(jdbcTemplate, GAME, other.id(), Duration.ofSeconds(30));
+		submit(GAME, 50, othersSession).andExpect(status().isUnprocessableContent());
+
+		// A session of a different game doesn't count either
+		UUID otherGame = TestSessions.startedAgo(jdbcTemplate, "memory-flip", player.id(), Duration.ofSeconds(30));
+		submit(GAME, 50, otherGame).andExpect(status().isUnprocessableContent());
+	}
+
+	@Test
+	void anonymousSessionCanBeScoredAfterLoggingIn() throws Exception {
+		UUID session = TestSessions.startedAgo(jdbcTemplate, GAME, null, Duration.ofSeconds(30));
+		submit(GAME, 50, session).andExpect(status().isCreated());
+	}
+
+	@Test
+	void eachSessionCanBeScoredOnce() throws Exception {
+		UUID session = TestSessions.startedAgo(jdbcTemplate, GAME, player.id(), Duration.ofSeconds(30));
+		submit(GAME, 50, session).andExpect(status().isCreated());
+		submit(GAME, 60, session)
+			.andExpect(status().isConflict())
+			.andExpect(jsonPath("$.detail").value("A score was already submitted for this play session"));
+	}
+
+	@Test
+	void expiredSessionsAreRejected() throws Exception {
+		play(GAME, 50, Duration.ofHours(25))
+			.andExpect(status().isUnprocessableContent())
+			.andExpect(jsonPath("$.detail").value("Play session has expired"));
 	}
 
 	@Test
 	void implausibleScoresAreRejected() throws Exception {
-		submit(GAME, 1001, 600_000)
+		play(GAME, 1001, Duration.ofMinutes(10))
 			.andExpect(status().isUnprocessableContent())
 			.andExpect(jsonPath("$.detail").value("Score exceeds the maximum of 1000"));
-		submit(GAME, 5, 1_000)
+		play(GAME, 5, Duration.ofSeconds(1))
 			.andExpect(status().isUnprocessableContent())
 			.andExpect(jsonPath("$.detail").value("Game session is shorter than the minimum of 3000 ms"));
-		// 500 points in 10 s = 50/s, limit is 5/s
-		submit(GAME, 500, 10_000)
+		// 500 points in ~10 s = 50/s, limit is 5/s
+		play(GAME, 500, Duration.ofSeconds(10))
 			.andExpect(status().isUnprocessableContent())
 			.andExpect(jsonPath("$.detail").value("Score was earned faster than the game allows"));
-		// Exactly at the limit is allowed: 50 points in 10 s = 5/s
-		submit(GAME, 50, 10_000).andExpect(status().isCreated());
+		// Within the limit: 45 points in ~10 s
+		play(GAME, 45, Duration.ofSeconds(10)).andExpect(status().isCreated());
 	}
 
 	@Test
 	void submissionsAreRateLimitedPerPlayer() throws Exception {
 		for (int i = 0; i < 10; i++) {
-			submit(GAME, 10, 30_000).andExpect(status().isCreated());
+			play(GAME, 10, Duration.ofSeconds(30)).andExpect(status().isCreated());
 		}
-		submit(GAME, 10, 30_000)
+		play(GAME, 10, Duration.ofSeconds(30))
 			.andExpect(status().isTooManyRequests())
 			.andExpect(header().string(HttpHeaders.RETRY_AFTER, "60"));
 
 		// The limit is per player: someone else can still submit
-		auth = TestAuth.registerNewPlayer(mockMvc);
-		submit(GAME, 10, 30_000).andExpect(status().isCreated());
+		player = TestAuth.registerPlayer(mockMvc);
+		play(GAME, 10, Duration.ofSeconds(30)).andExpect(status().isCreated());
 	}
 
 	@Test
 	void myScoresShowsBestPerGameAndRecentHistory() throws Exception {
-		submit(GAME, 50, 30_000);
-		submit(GAME, 60, 30_000);
-		submit("memory-flip", 4000, 60_000);
+		play(GAME, 50, Duration.ofSeconds(30));
+		play(GAME, 60, Duration.ofSeconds(30));
+		play("memory-flip", 4000, Duration.ofSeconds(60));
 
-		mockMvc.perform(get("/api/players/me/scores").header(HttpHeaders.AUTHORIZATION, auth))
+		mockMvc.perform(get("/api/players/me/scores").header(HttpHeaders.AUTHORIZATION, player.authHeader()))
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.bests.length()").value(2))
 			.andExpect(jsonPath("$.bests[0].game").value("memory-flip"))
@@ -119,11 +177,20 @@ class ScoreIntegrationTest {
 		mockMvc.perform(get("/api/players/me/scores")).andExpect(status().isUnauthorized());
 	}
 
-	private ResultActions submit(String game, int score, int durationMs) throws Exception {
+	/** Starts a session {@code played} ago for the current player, then submits its score. */
+	private ResultActions play(String game, int score, Duration played) throws Exception {
+		return submit(game, score, TestSessions.startedAgo(jdbcTemplate, game, player.id(), played));
+	}
+
+	private ResultActions submit(String game, int score, UUID sessionId) throws Exception {
 		return mockMvc.perform(post("/api/games/{slug}/scores", game)
-			.header(HttpHeaders.AUTHORIZATION, auth)
+			.header(HttpHeaders.AUTHORIZATION, player.authHeader())
 			.contentType(MediaType.APPLICATION_JSON)
-			.content("{\"score\": %d, \"durationMs\": %d}".formatted(score, durationMs)));
+			.content(body(score, sessionId)));
+	}
+
+	private static String body(int score, UUID sessionId) {
+		return "{\"score\": %d, \"sessionId\": \"%s\"}".formatted(score, sessionId);
 	}
 
 }

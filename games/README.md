@@ -27,7 +27,8 @@ shared/ui.js              login box, leaderboard panel, "waking the server" bann
 shared/pixel.js           low-res canvas + text-grid sprite helpers
 shared/sprites.js         Memory Flip card icons (10×10)
 shared/style.css          retro theme (Press Start 2P font)
-<game>/index.html, game.js
+<game>/index.html, game.js, logic.js (+ logic.test.js)
+hub.js                    game hub page script
 ```
 
 ## Adding a game
@@ -42,9 +43,13 @@ shared/style.css          retro theme (Press Start 2P font)
    window.addEventListener('pagehide', () => session.active && session.quit());
    ```
 
-3. Add it to `PLAYABLE` in `index.html`.
+3. Add it to `PLAYABLE` in `hub.js`.
 
 Keep the scoring within the game's server-side limits (max score, minimum session length, max points per second), or honest scores will be rejected.
+
+Scores are tied to the session: `startSession` sends the `start` event, and `finish` submits `{ score, sessionId }`. The server measures the play time from that start event, so a game never sends a duration. Each session can be scored once.
+
+Put game rules in a separate `logic.js` (no DOM) with a `logic.test.js` next to it.
 
 ## Art
 

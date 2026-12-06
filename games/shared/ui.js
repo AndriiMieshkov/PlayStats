@@ -1,7 +1,8 @@
 // Shared page UI: server status, login/register box and leaderboard.
 import { auth, getLeaderboard, wakeServer } from './playstats-sdk.js';
 
-const escapeHtml = (text) =>
+/** Escapes text for safe use inside innerHTML templates. */
+export const escapeHtml = (text) =>
   String(text).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 /** Shows "Waking the server…" while a sleeping backend starts. Resolves to whether it is up. */

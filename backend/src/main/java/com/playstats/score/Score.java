@@ -1,6 +1,7 @@
 package com.playstats.score;
 
 import java.time.Instant;
+import java.util.UUID;
 
 import com.playstats.game.Game;
 import com.playstats.player.Player;
@@ -37,15 +38,21 @@ public class Score {
 	@Column(name = "duration_ms", nullable = false)
 	private int durationMs;
 
+	/** The play session this score came from; one score per session. */
+	@Column(name = "session_id", updatable = false)
+	private UUID sessionId;
+
 	@Column(name = "created_at", nullable = false, updatable = false)
 	private Instant createdAt;
 
 	protected Score() {
 	}
 
-	public Score(Player player, Game game, int score, int durationMs) {
+	/** @param durationMs server-measured length of the play session */
+	public Score(Player player, Game game, UUID sessionId, int score, int durationMs) {
 		this.player = player;
 		this.game = game;
+		this.sessionId = sessionId;
 		this.score = score;
 		this.durationMs = durationMs;
 		this.createdAt = Instant.now();

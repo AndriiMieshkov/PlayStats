@@ -2,6 +2,7 @@ package com.playstats.auth;
 
 import java.time.Instant;
 
+import com.playstats.common.validation.MaxUtf8Bytes;
 import com.playstats.player.PlayerResponse;
 
 import jakarta.validation.constraints.Email;
@@ -10,6 +11,9 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 public final class AuthDtos {
+
+	/** BCrypt only uses (and Spring Security only accepts) the first 72 bytes of a password. */
+	public static final int MAX_PASSWORD_BYTES = 72;
 
 	private AuthDtos() {
 	}
@@ -22,8 +26,7 @@ public final class AuthDtos {
 			@NotBlank @Email @Size(max = 255)
 			String email,
 
-			// BCrypt only uses the first 72 bytes of a password
-			@NotBlank @Size(min = 8, max = 72)
+			@NotBlank @Size(min = 8) @MaxUtf8Bytes(MAX_PASSWORD_BYTES)
 			String password) {
 	}
 

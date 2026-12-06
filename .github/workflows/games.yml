@@ -1,0 +1,39 @@
+name: Games CI
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "games/**"
+      - ".github/workflows/games.yml"
+  pull_request:
+    paths:
+      - "games/**"
+      - ".github/workflows/games.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: games
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "26"
+
+      # Plain ES modules, no dependencies: Node's built-in test runner
+      - run: npm test

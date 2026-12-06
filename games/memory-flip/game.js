@@ -1,9 +1,9 @@
-// Memory Flip: find the 8 pairs on a 4×4 board.
-// Score = max(200, 5000 − 50 × seconds − 50 × misses), matching the server limits in V5 migration.
+// Memory Flip: find the 8 pairs on a 4×4 board. Scoring and dealing live in logic.js.
 import { startSession } from '../shared/playstats-sdk.js';
 import { PALETTE, makeSprite, setupPixelCanvas, toCanvasPoint } from '../shared/pixel.js';
 import { CARD_ICONS } from '../shared/sprites.js';
 import { describeResult, mountAccount, mountLeaderboard, mountServerStatus } from '../shared/ui.js';
+import { createDeck, scoreFor } from './logic.js';
 
 const GAME = 'memory-flip';
 const W = 144;
@@ -92,17 +92,8 @@ let misses;
 let startedAt;
 let session;
 
-function shuffle(items) {
-  for (let i = items.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [items[i], items[j]] = [items[j], items[i]];
-  }
-  return items;
-}
-
 function deal() {
-  const icons = shuffle([...Object.keys(CARD_ICONS), ...Object.keys(CARD_ICONS)]);
-  cards = icons.map((icon, i) => ({
+  cards = createDeck(Object.keys(CARD_ICONS)).map((icon, i) => ({
     icon,
     x: LEFT + (i % COLS) * (CARD_W + GAP),
     y: TOP + Math.floor(i / COLS) * (CARD_H + GAP),
@@ -120,10 +111,6 @@ function deal() {
 
 function elapsedSeconds() {
   return startedAt === null ? 0 : (performance.now() - startedAt) / 1000;
-}
-
-function score() {
-  return Math.max(200, Math.round(5000 - 50 * elapsedSeconds() - 50 * misses));
 }
 
 function updateHud() {
@@ -178,7 +165,7 @@ function start() {
 
 async function gameOver() {
   state = 'over';
-  const finalScore = score();
+  const finalScore = scoreFor(elapsedSeconds(), misses);
   const seconds = elapsedSeconds().toFixed(1);
   updateHud();
   el('overlay-title').textContent = 'All pairs found!';

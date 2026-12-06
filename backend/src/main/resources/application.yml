@@ -38,6 +38,12 @@ playstats:
   jwt:
     secret: ${JWT_SECRET:}
     expiration: ${JWT_EXPIRATION_MINUTES:60}m
+  auth:
+    max-logins-per-minute: ${AUTH_MAX_LOGINS_PER_MINUTE:10}
+    max-registrations-per-minute: ${AUTH_MAX_REGISTRATIONS_PER_MINUTE:5}
+  request-guard:
+    requests-per-minute: ${API_MAX_REQUESTS_PER_MINUTE:300}
+    max-body-bytes: 16384
   scores:
     max-submissions-per-minute: ${SCORES_MAX_PER_MINUTE:10}
   analytics:

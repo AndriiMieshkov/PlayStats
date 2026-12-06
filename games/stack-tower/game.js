@@ -1,8 +1,9 @@
 // Stack Tower: drop sliding blocks onto the tower. Overhangs are cut off; perfect drops keep the width
-// and every 3rd perfect in a row grows it back. Score = blocks placed.
+// and every 3rd perfect in a row grows it back. Score = blocks placed. Rules live in logic.js.
 import { startSession } from '../shared/playstats-sdk.js';
 import { setupPixelCanvas } from '../shared/pixel.js';
 import { describeResult, mountAccount, mountLeaderboard, mountServerStatus } from '../shared/ui.js';
+import { dropBlock, speedFor } from './logic.js';
 
 const GAME = 'stack-tower';
 const W = 144;
@@ -10,7 +11,6 @@ const H = 256;
 const GROUND_Y = H - 16;      // screen y of the ground line when the camera is at 0
 const BLOCK_H = 8;
 const START_WIDTH = 64;
-const PERFECT_TOLERANCE = 2;  // px of misalignment that still counts as perfect
 const DROP_COOLDOWN_MS = 250; // also keeps the score rate under the server's 5 points/s limit
 const PROGRESS_EVERY = 5;     // analytics "progress" step every 5 blocks
 const GRAVITY = 420;          // px/s² for falling offcuts
@@ -66,10 +66,6 @@ function spawnMover() {
   };
 }
 
-function speed() {
-  return Math.min(45 + score() * 3, 130); // px/s
-}
-
 /** Screen y of the top edge of the block at tower index i. */
 function screenY(i) {
   return GROUND_Y - (i + 1) * BLOCK_H + camera;
@@ -77,37 +73,17 @@ function screenY(i) {
 
 function drop() {
   if (performance.now() - mover.spawnedAt < DROP_COOLDOWN_MS) return;
-  const top = tower[tower.length - 1];
-  const left = Math.max(mover.x, top.x);
-  const right = Math.min(mover.x + mover.w, top.x + top.w);
+  const result = dropBlock(tower[tower.length - 1], mover, combo, { maxWidth: START_WIDTH, areaWidth: W });
   const y = screenY(tower.length) - camera;
-
-  if (right - left <= 0) {
-    offcuts.push({ x: mover.x, y, w: mover.w, hue: mover.hue, vy: 0 });
+  combo = result.combo;
+  if (result.offcut) offcuts.push({ ...result.offcut, y, hue: mover.hue, vy: 0 });
+  if (!result.placed) {
     gameOver();
     return;
   }
+  if (result.perfect) flashUntil = performance.now() + 180;
 
-  let placed;
-  if (Math.abs(mover.x - top.x) <= PERFECT_TOLERANCE) {
-    combo += 1;
-    let w = top.w;
-    let x = top.x;
-    if (combo % 3 === 0 && w < START_WIDTH) {
-      w = Math.min(START_WIDTH, w + 4);
-      x = Math.max(0, Math.min(W - w, x - 2));
-    }
-    placed = { x, w, hue: mover.hue };
-    flashUntil = performance.now() + 180;
-  } else {
-    combo = 0;
-    placed = { x: left, w: right - left, hue: mover.hue };
-    // The part hanging over the edge falls off
-    const cutX = mover.x < top.x ? mover.x : right;
-    offcuts.push({ x: cutX, y, w: mover.w - placed.w, hue: mover.hue, vy: 0 });
-  }
-
-  tower.push(placed);
+  tower.push({ ...result.placed, hue: mover.hue });
   if (score() % PROGRESS_EVERY === 0) session.progress(score() / PROGRESS_EVERY);
   spawnMover();
   updateHud();
@@ -182,7 +158,7 @@ window.addEventListener('pagehide', () => {
 
 function update(dt) {
   if (state === 'playing') {
-    mover.x += mover.dir * speed() * dt;
+    mover.x += mover.dir * speedFor(score()) * dt;
     if (mover.x <= 0) { mover.x = 0; mover.dir = 1; }
     if (mover.x + mover.w >= W) { mover.x = W - mover.w; mover.dir = -1; }
   }

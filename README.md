@@ -1,6 +1,8 @@
 # PlayStats
 
 [![Backend CI](https://github.com/AndriiMieshkov/PlayStats/actions/workflows/backend.yml/badge.svg)](https://github.com/AndriiMieshkov/PlayStats/actions/workflows/backend.yml)
+[![Dashboard CI](https://github.com/AndriiMieshkov/PlayStats/actions/workflows/dashboard.yml/badge.svg)](https://github.com/AndriiMieshkov/PlayStats/actions/workflows/dashboard.yml)
+[![Games CI](https://github.com/AndriiMieshkov/PlayStats/actions/workflows/games.yml/badge.svg)](https://github.com/AndriiMieshkov/PlayStats/actions/workflows/games.yml)
 
 A mini-game platform with leaderboards and analytics. Players play small HTML5 games, scores and gameplay events go to a Java backend, and a dashboard shows the stats.
 
@@ -12,7 +14,7 @@ A mini-game platform with leaderboards and analytics. Players play small HTML5 g
 |-------|------|
 | Backend | Java 21, Spring Boot 4, Gradle, Spring Security (JWT) |
 | Database | PostgreSQL, Flyway migrations |
-| Dashboard | React, Vite, TypeScript |
+| Dashboard | React 19, Vite, TypeScript, Recharts, Vitest |
 | Games | HTML5 canvas, vanilla JS modules, pixel art |
 | Testing | JUnit 5, Testcontainers |
 | DevOps | Docker, Docker Compose, GitHub Actions |
@@ -24,7 +26,7 @@ A mini-game platform with leaderboards and analytics. Players play small HTML5 g
 - Score submission with server-side validation (rate limits, plausibility checks)
 - Global and weekly leaderboards
 - Gameplay analytics (start / finish / drop-off funnel)
-- Dashboard with plays per day, completion rate and top players
+- Dashboard with plays per day, completion rate, drop-off funnel and top players ✅
 - OpenAPI / Swagger docs ✅
 
 ## Project structure
@@ -54,7 +56,17 @@ docker compose up -d   # Postgres 17 on localhost:5432
 python3 -m http.server 5500 -d games   # http://localhost:5500 (backend must be running)
 ```
 
-See [games/README.md](games/README.md) for the SDK and how to add a game.
+See [games/README.md](games/README.md) for the SDK and how to add a game. Tests: `cd games && npm test` (Node's built-in runner, no dependencies).
+
+### Dashboard
+
+```bash
+cd dashboard
+npm install
+npm run dev     # http://localhost:5173 (backend must be running; reads VITE_API_URL from ../.env)
+npm test        # unit + component tests (Vitest, Testing Library)
+npm run build   # type-check + production build
+```
 
 ### Backend
 
@@ -80,7 +92,7 @@ Interactive docs: **http://localhost:8080/swagger-ui.html** (OpenAPI JSON at `/v
 | POST | `/api/auth/login` | – | Log in with username + password → `{ token, expiresAt, player }` |
 | GET | `/api/players/me` | Bearer JWT | Current player |
 | GET | `/api/games` | – | List games |
-| POST | `/api/games/{slug}/scores` | Bearer JWT | Submit `{ score, durationMs }` → saved score + `personalBest` |
+| POST | `/api/games/{slug}/scores` | Bearer JWT | Submit `{ score, sessionId }` → saved score + `personalBest` |
 | GET | `/api/games/{slug}/leaderboard?period=all\|week&limit=10` | – | Each player's best score, ranked (ties → earliest) |
 | GET | `/api/players/me/scores` | Bearer JWT | Best score per game + 20 most recent scores |
 | POST | `/api/games/{slug}/events` | optional | Record `{ sessionId, type: start\|progress\|finish\|quit, step? }` → 202 |
@@ -90,6 +102,22 @@ The weekly leaderboard covers the current calendar week (Monday 00:00 UTC onward
 
 Analytics events work for anonymous players too; a bearer token links them to the player. A play session is all events with the same `sessionId` (a UUID the game generates). `progress` events carry the level/stage reached and drive the funnel. Events are limited to `EVENTS_MAX_PER_MINUTE` per client IP.
 
-Score submissions are checked server-side: each game has a max score, a minimum session length and a max points-per-second rate (422 if violated), and each player is limited to `SCORES_MAX_PER_MINUTE` submissions per minute (429 with `Retry-After`).
+Score submissions are checked server-side. A score must reference a play session whose `start` event the server recorded; the server measures the session length itself (the client never reports a duration), and each session can be scored once (409). The score is then checked against the game's max score, minimum session length and max points-per-second rate (422 if violated). Each player is limited to `SCORES_MAX_PER_MINUTE` submissions per minute (429 with `Retry-After`).
+
+## Security
+
+| Threat | Protection |
+|--------|------------|
+| Forged or tampered tokens | HS256-signed JWTs; signature, expiry and issuer verified on every request. `alg: none`, edited payloads and other secrets are rejected (tested in `FakeRequestsTest`) |
+| Faked scores (DevTools, extensions, scripts) | Server-measured session time, one score per session, per-game plausibility limits, per-player rate limit. The player always comes from the token, never the request body |
+| Brute-force logins / bulk sign-ups | Per-IP limits on logins (`AUTH_MAX_LOGINS_PER_MINUTE`) and registrations; same response and timing for unknown users and wrong passwords |
+| Request floods | `RequestGuardFilter`: per-IP cap on all `/api` requests (`API_MAX_REQUESTS_PER_MINUTE`), 16 KB body limit, bodies without a length refused. Spoofed `X-Forwarded-For` entries are ignored (only the hop added by the trusted proxy counts) |
+| Cross-site requests | CORS allows only the listed front-end origins (`CORS_ALLOWED_ORIGINS`, `*` refused), GET/POST only. No cookies are used, so there is nothing for CSRF to ride on |
+| XSS | React escapes output; the games escape API text before using `innerHTML`; no inline scripts, so a strict CSP can be applied |
+| Passwords | BCrypt; byte-length validated (BCrypt's 72-byte limit) |
+| Information leaks | RFC 9457 error bodies without stack traces or exception names; security headers (`nosniff`, `X-Frame-Options: DENY`, `no-store`) |
+| Secrets | Only in `.env` / the host's environment; `.env` is gitignored. Dependabot watches dependencies |
+
+The client is never trusted: anything a browser can send, a script can send too, so every rule is enforced by the API.
 
 Errors use RFC 9457 problem-detail JSON (`{ status, title, detail, errors? }`).

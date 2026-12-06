@@ -4,11 +4,15 @@ import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.UUID;
 
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.playstats.analytics.EventRepository;
+import com.playstats.common.ConflictException;
 import com.playstats.common.NotFoundException;
 import com.playstats.common.RateLimitExceededException;
 import com.playstats.game.Game;
@@ -24,17 +28,21 @@ public class ScoreService {
 
 	private static final Duration RATE_LIMIT_WINDOW = Duration.ofMinutes(1);
 	private static final int RECENT_SCORES_LIMIT = 20;
+	/** A score must be submitted within a day of starting the session. */
+	private static final Duration MAX_SESSION_AGE = Duration.ofHours(24);
 
 	private final ScoreRepository scoreRepository;
 	private final GameRepository gameRepository;
 	private final PlayerRepository playerRepository;
+	private final EventRepository eventRepository;
 	private final ScoreProperties scoreProperties;
 
 	public ScoreService(ScoreRepository scoreRepository, GameRepository gameRepository,
-			PlayerRepository playerRepository, ScoreProperties scoreProperties) {
+			PlayerRepository playerRepository, EventRepository eventRepository, ScoreProperties scoreProperties) {
 		this.scoreRepository = scoreRepository;
 		this.gameRepository = gameRepository;
 		this.playerRepository = playerRepository;
+		this.eventRepository = eventRepository;
 		this.scoreProperties = scoreProperties;
 	}
 
@@ -50,11 +58,19 @@ public class ScoreService {
 					RATE_LIMIT_WINDOW);
 		}
 
-		checkPlausible(game, request.score(), request.durationMs());
+		int durationMs = measureSession(request.sessionId(), game, playerId);
+		checkPlausible(game, request.score(), durationMs);
 
 		Integer previousBest = scoreRepository.findBestScore(playerId, game.getId()).orElse(null);
-		Score score = scoreRepository.save(
-				new Score(playerRepository.getReferenceById(playerId), game, request.score(), request.durationMs()));
+		Score score;
+		try {
+			score = scoreRepository.saveAndFlush(new Score(playerRepository.getReferenceById(playerId), game,
+					request.sessionId(), request.score(), durationMs));
+		}
+		catch (DataIntegrityViolationException ex) {
+			// The same session was submitted twice at the same moment
+			throw sessionAlreadyScored();
+		}
 
 		boolean personalBest = previousBest == null || score.getScore() > previousBest;
 		return new ScoreResponse(score.getId(), game.getSlug(), score.getScore(), score.getDurationMs(),
@@ -68,6 +84,24 @@ public class ScoreService {
 			.map(ScoreSummary::from)
 			.toList();
 		return new MyScoresResponse(scoreRepository.findBestPerGame(playerId), recent);
+	}
+
+	/** Server-measured session length: from the session's start event until now. */
+	private int measureSession(UUID sessionId, Game game, Long playerId) {
+		Instant startedAt = eventRepository.findSessionStart(sessionId, game.getId(), playerId)
+			.orElseThrow(() -> new ImplausibleScoreException("No started play session found for this score"));
+		if (scoreRepository.existsBySessionId(sessionId)) {
+			throw sessionAlreadyScored();
+		}
+		Duration duration = Duration.between(startedAt, Instant.now());
+		if (duration.compareTo(MAX_SESSION_AGE) > 0) {
+			throw new ImplausibleScoreException("Play session has expired");
+		}
+		return (int) Math.max(1, duration.toMillis());
+	}
+
+	private static ConflictException sessionAlreadyScored() {
+		return new ConflictException("A score was already submitted for this play session");
 	}
 
 	private static void checkPlausible(Game game, int score, int durationMs) {

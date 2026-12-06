@@ -11,6 +11,7 @@ import com.playstats.auth.AuthDtos.AuthResponse;
 import com.playstats.auth.AuthDtos.LoginRequest;
 import com.playstats.auth.AuthDtos.RegisterRequest;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -32,18 +33,20 @@ public class AuthController {
 	@ApiResponse(responseCode = "201", description = "Account created")
 	@ApiResponse(responseCode = "400", description = "Invalid username, email or password")
 	@ApiResponse(responseCode = "409", description = "Username or email already taken")
+	@ApiResponse(responseCode = "429", description = "Too many new accounts from this IP; see Retry-After")
 	@PostMapping("/register")
 	@ResponseStatus(HttpStatus.CREATED)
-	public AuthResponse register(@Valid @RequestBody RegisterRequest request) {
-		return authService.register(request);
+	public AuthResponse register(@Valid @RequestBody RegisterRequest request, HttpServletRequest httpRequest) {
+		return authService.register(request, httpRequest.getRemoteAddr());
 	}
 
 	@Operation(summary = "Log in", description = "Username is case-insensitive.")
 	@ApiResponse(responseCode = "200", description = "Logged in")
 	@ApiResponse(responseCode = "401", description = "Wrong username or password")
+	@ApiResponse(responseCode = "429", description = "Too many login attempts from this IP; see Retry-After")
 	@PostMapping("/login")
-	public AuthResponse login(@Valid @RequestBody LoginRequest request) {
-		return authService.login(request);
+	public AuthResponse login(@Valid @RequestBody LoginRequest request, HttpServletRequest httpRequest) {
+		return authService.login(request, httpRequest.getRemoteAddr());
 	}
 
 }

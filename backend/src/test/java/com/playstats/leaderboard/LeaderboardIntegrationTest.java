@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.sql.Timestamp;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.UUID;
 
 import org.hamcrest.Matchers;
 import org.junit.jupiter.api.BeforeEach;
@@ -22,6 +23,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import com.playstats.IntegrationTest;
 import com.playstats.TestAuth;
 import com.playstats.TestAuth.TestPlayer;
+import com.playstats.TestSessions;
 
 /** Uses "dodge-runner", which no other test submits to, so the board starts empty. */
 @IntegrationTest
@@ -109,10 +111,11 @@ class LeaderboardIntegrationTest {
 	}
 
 	private void submit(TestPlayer player, int score) throws Exception {
+		UUID session = TestSessions.startedAgo(jdbcTemplate, GAME, player.id(), Duration.ofMinutes(1));
 		mockMvc.perform(post("/api/games/{slug}/scores", GAME)
 			.header(HttpHeaders.AUTHORIZATION, player.authHeader())
 			.contentType(MediaType.APPLICATION_JSON)
-			.content("{\"score\": %d, \"durationMs\": 60000}".formatted(score)))
+			.content("{\"score\": %d, \"sessionId\": \"%s\"}".formatted(score, session)))
 			.andExpect(status().isCreated());
 	}
 

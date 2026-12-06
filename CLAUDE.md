@@ -16,7 +16,7 @@ PlayStats is a portfolio full-stack app: a Spring Boot backend, a React dashboar
 ## Layout
 
 - `backend/`: Spring Boot 4, Java 21 (Gradle toolchain), Gradle Kotlin DSL, PostgreSQL 17 + Flyway
-- `dashboard/`: React + Vite + TypeScript (not started)
+- `dashboard/`: React 19 + Vite + TypeScript, Recharts, Vitest; reads `VITE_*` from the root `.env` (`envDir: '..'`)
 - `games/`: static HTML5 pixel games (no build step, ES modules) + `shared/playstats-sdk.js`; see `games/README.md`
 - `docs/`: public docs; `docs/private/` is gitignored
 - `docker-compose.yml`: local Postgres, reads `.env`
@@ -35,11 +35,13 @@ cd backend
 ./gradlew check                       # tests + 80% line-coverage gate (JaCoCo)
 ```
 
-Games: `python3 -m http.server 5500 -d games` → http://localhost:5500
+Dashboard: `cd dashboard && npm run dev` → http://localhost:5173 (`npm test`, `npm run lint`, `npm run build`)
+
+Games: `python3 -m http.server 5500 -d games` → http://localhost:5500 (`cd games && npm test` for unit tests)
 
 Swagger UI: http://localhost:8080/swagger-ui.html
 
-CI: `.github/workflows/backend.yml` runs `./gradlew check` on pushes/PRs touching `backend/`.
+CI: `.github/workflows/` has one workflow per app (`backend.yml`, `dashboard.yml`, `games.yml`), each triggered by changes to its folder. Dependabot is configured in `.github/dependabot.yml`.
 
 ## Conventions
 
@@ -52,3 +54,6 @@ CI: `.github/workflows/backend.yml` runs `./gradlew check` on pushes/PRs touchin
 - Tests: annotate integration tests with `@IntegrationTest` (shared Spring context + Testcontainers Postgres) so the context is cached. Test settings live in `src/test/resources/application-test.yml`. The DB is shared between test classes, so use unique usernames (`TestAuth.registerPlayer`) and clean up only the game a test owns.
 - Every new endpoint gets tests for the success path and its error statuses.
 - Games: game scoring must stay within the game's server-side plausibility limits (games table); change limits via a migration. Analytics calls must never break a game when the server is down.
+- Dashboard charts follow the dataviz rules: chart colors live in `dashboard/src/theme.ts` (validated light + dark palettes), text never uses series colors, a legend for 2+ series, and a table view for chart data.
+- Security: never trust the client. Player identity comes only from the JWT `sub`; scores need a `sessionId` whose `start` event the server recorded, and the server measures the duration. Per-IP limits live in `common/RequestGuardFilter` (all `/api`) plus endpoint limiters (`FixedWindowRateLimiter`). New abuse cases get a test in `config/FakeRequestsTest`.
+- Front ends: no inline `<script>` or `style=""` in HTML (keeps a strict CSP possible); escape any API text before `innerHTML`.

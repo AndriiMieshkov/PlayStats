@@ -1,5 +1,6 @@
 package com.playstats.config;
 
+import java.time.Clock;
 import java.util.List;
 
 import javax.crypto.SecretKey;
@@ -24,17 +25,24 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+import org.springframework.web.filter.CorsFilter;
 
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import com.playstats.auth.JwtProperties;
 import com.playstats.auth.TokenService;
+import com.playstats.common.RequestGuardFilter;
+import com.playstats.common.RequestGuardProperties;
 
 @Configuration
 public class SecurityConfig {
 
 	@Bean
-	SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+	SecurityFilterChain securityFilterChain(HttpSecurity http, RequestGuardProperties guard) throws Exception {
 		http
+			// Runs after CORS so even a 429 carries CORS headers the browser can read.
+			// Created here (not as a @Bean) so Spring Boot doesn't also register it as a servlet filter.
+			.addFilterAfter(new RequestGuardFilter(guard.requestsPerMinute(), guard.maxBodyBytes(), Clock.systemUTC()),
+					CorsFilter.class)
 			.csrf(csrf -> csrf.disable()) // stateless API with bearer tokens, no cookies
 			.cors(Customizer.withDefaults())
 			.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
@@ -69,13 +77,23 @@ public class SecurityConfig {
 		return decoder;
 	}
 
+	/**
+	 * Only the listed front-end origins (dashboard, games) may call the API from a browser.
+	 * Tokens travel in the Authorization header, not cookies, so credentials stay disabled.
+	 */
 	@Bean
 	CorsConfigurationSource corsConfigurationSource(
 			@Value("${playstats.cors.allowed-origins}") List<String> allowedOrigins) {
+		List<String> origins = allowedOrigins.stream().map(String::trim).filter(o -> !o.isEmpty()).toList();
+		if (origins.contains("*")) {
+			throw new IllegalStateException("CORS_ALLOWED_ORIGINS must list exact origins, not '*'");
+		}
 		CorsConfiguration config = new CorsConfiguration();
-		config.setAllowedOrigins(allowedOrigins);
-		config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
+		config.setAllowedOrigins(origins);
+		config.setAllowedMethods(List.of("GET", "POST", "OPTIONS"));
 		config.setAllowedHeaders(List.of("Authorization", "Content-Type"));
+		config.setExposedHeaders(List.of("Retry-After"));
+		config.setMaxAge(3600L);
 		UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
 		source.registerCorsConfiguration("/api/**", config);
 		return source;

@@ -2,10 +2,9 @@ package com.playstats.score;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.UUID;
 
-import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.PositiveOrZero;
 
 public final class ScoreDtos {
@@ -13,16 +12,19 @@ public final class ScoreDtos {
 	private ScoreDtos() {
 	}
 
-	/** One finished play session, as reported by the game client. */
+	/**
+	 * Final score of a play session. The session must have been started with a "start" event; the server
+	 * measures its duration from that event, so the client can't claim a longer game than it played.
+	 */
 	public record SubmitScoreRequest(
 			@NotNull @PositiveOrZero
 			Integer score,
 
-			// Capped at 24h; anything longer is not a single play session
-			@NotNull @Positive @Max(86_400_000)
-			Integer durationMs) {
+			@NotNull
+			UUID sessionId) {
 	}
 
+	/** @param durationMs session length as measured by the server */
 	public record ScoreResponse(Long id, String game, int score, int durationMs, Instant createdAt,
 			boolean personalBest) {
 	}

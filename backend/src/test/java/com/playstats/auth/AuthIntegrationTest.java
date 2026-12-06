@@ -15,6 +15,8 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 import com.jayway.jsonpath.JsonPath;
 import com.playstats.IntegrationTest;
@@ -98,6 +100,33 @@ class AuthIntegrationTest {
 	}
 
 	@Test
+	void passwordsOver72BytesAreRejectedNotCrashing() throws Exception {
+		// 40 UTF-16 chars (passes a character-length check) but 80 bytes; BCrypt only supports 72
+		String longPassword = "\uD83D\uDD12".repeat(20);
+		String username = uniqueUsername();
+		register(username, username + "@example.com", longPassword)
+			.andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.errors.password").exists());
+
+		register(username, username + "@example.com", "password123").andExpect(status().isCreated());
+		login(username, longPassword).andExpect(status().isUnauthorized());
+	}
+
+	@Test
+	void loginIsRateLimitedPerClientIp() throws Exception {
+		String ip = "10.99.0." + (int) (Math.random() * 250 + 1);
+		for (int i = 0; i < 10; i++) {
+			mockMvc.perform(loginRequest("nobody_" + i, "wrong-password").with(remoteAddr(ip)))
+				.andExpect(status().isUnauthorized());
+		}
+		mockMvc.perform(loginRequest("nobody", "wrong-password").with(remoteAddr(ip)))
+			.andExpect(status().isTooManyRequests());
+		// Other clients are unaffected
+		mockMvc.perform(loginRequest("nobody", "wrong-password").with(remoteAddr(ip + "1")))
+			.andExpect(status().isUnauthorized());
+	}
+
+	@Test
 	void meRequiresValidToken() throws Exception {
 		mockMvc.perform(get("/api/players/me")).andExpect(status().isUnauthorized());
 		mockMvc.perform(get("/api/players/me").header(HttpHeaders.AUTHORIZATION, "Bearer not.a.jwt"))
@@ -113,11 +142,22 @@ class AuthIntegrationTest {
 	}
 
 	private ResultActions login(String username, String password) throws Exception {
-		return mockMvc.perform(post("/api/auth/login")
+		return mockMvc.perform(loginRequest(username, password));
+	}
+
+	private static MockHttpServletRequestBuilder loginRequest(String username, String password) {
+		return post("/api/auth/login")
 			.contentType(MediaType.APPLICATION_JSON)
 			.content("""
 					{"username": "%s", "password": "%s"}
-					""".formatted(username, password)));
+					""".formatted(username, password));
+	}
+
+	private static RequestPostProcessor remoteAddr(String ip) {
+		return request -> {
+			request.setRemoteAddr(ip);
+			return request;
+		};
 	}
 
 	private static String bearer(String authResponseJson) {

@@ -3,6 +3,7 @@ package com.playstats.score;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 import org.springframework.data.domain.Limit;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -13,6 +14,8 @@ import com.playstats.score.ScoreDtos.GameBest;
 public interface ScoreRepository extends JpaRepository<Score, Long> {
 
 	long countByPlayerIdAndCreatedAtAfter(Long playerId, Instant since);
+
+	boolean existsBySessionId(UUID sessionId);
 
 	@Query("SELECT max(s.score) FROM Score s WHERE s.player.id = :playerId AND s.game.id = :gameId")
 	Optional<Integer> findBestScore(Long playerId, Long gameId);

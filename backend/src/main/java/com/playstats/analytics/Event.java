@@ -21,10 +21,8 @@ import jakarta.persistence.Table;
 @Table(name = "events")
 public class Event {
 
-	public static final String START = "start";
+	/** Types: start, progress, finish, quit (validated in EventRequest and by a DB check constraint). */
 	public static final String PROGRESS = "progress";
-	public static final String FINISH = "finish";
-	public static final String QUIT = "quit";
 
 	@Id
 	@GeneratedValue(strategy = GenerationType.IDENTITY)

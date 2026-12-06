@@ -168,13 +168,14 @@ async function sendEvent(game, body, keepalive = false) {
 class Session {
   #game;
   #id = crypto.randomUUID();
-  #startedAt = performance.now();
   #ended = false;
   #lastStep = 0;
+  #started;
 
   constructor(game) {
     this.#game = game;
-    sendEvent(game, { sessionId: this.#id, type: 'start' });
+    // The score is only accepted if the server saw this start event, so keep a handle on it
+    this.#started = sendEvent(game, { sessionId: this.#id, type: 'start' });
   }
 
   get active() {
@@ -188,19 +189,22 @@ class Session {
     sendEvent(this.#game, { sessionId: this.#id, type: 'progress', step });
   }
 
-  /** End the session with a final score. Submits it if the player is logged in. */
+  /**
+   * End the session with a final score. Submits it if the player is logged in.
+   * The server measures the play time from this session's "start" event, so no duration is sent.
+   */
   async finish(score) {
     if (this.#ended) return { saved: false, reason: 'rejected', message: 'Session already ended' };
     this.#ended = true;
-    const durationMs = Math.max(1, Math.round(performance.now() - this.#startedAt));
     sendEvent(this.#game, { sessionId: this.#id, type: 'finish' });
 
     if (!auth.isLoggedIn()) return { saved: false, reason: 'not-logged-in' };
     if (score <= 0) return { saved: false, reason: 'zero' };
+    await this.#started;
     try {
       const saved = await request(`/api/games/${encodeURIComponent(this.#game)}/scores`, {
         method: 'POST',
-        body: { score, durationMs },
+        body: { score, sessionId: this.#id },
         token: token(),
       });
       return { saved: true, personalBest: saved.personalBest };

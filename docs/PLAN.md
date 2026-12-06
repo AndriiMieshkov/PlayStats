@@ -12,5 +12,5 @@
 | 7 | Tests (JUnit, Testcontainers) + OpenAPI + coverage | ✅ |
 | 8 | CI: GitHub Actions | ✅ |
 | 9 | Games: Stack Tower + Memory Flip (original pixel art), JS SDK | ✅ |
-| 10 | Dashboard: React + Vite, charts, leaderboards | ⬜ |
+| 10 | Dashboard: React + Vite + TS, Recharts, stat tiles, funnel, leaderboard | ✅ |
 | 11 | Deploy: Dockerfile, Render, Neon, Vercel | ⬜ |
