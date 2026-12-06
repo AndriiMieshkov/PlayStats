@@ -15,7 +15,7 @@ PlayStats is a portfolio full-stack app: a Spring Boot backend, a React dashboar
 
 ## Layout
 
-- `backend/`: Spring Boot 4, Java 21 (Gradle toolchain), Gradle Kotlin DSL, PostgreSQL 17 + Flyway
+- `backend/`: Spring Boot 4, Java 21 (Gradle toolchain), Gradle Kotlin DSL, PostgreSQL 18 (same as Neon) + Flyway
 - `dashboard/`: React 19 + Vite + TypeScript, Recharts, Vitest; reads `VITE_*` from the root `.env` (`envDir: '..'`)
 - `games/`: static HTML5 pixel games (no build step, ES modules) + `shared/playstats-sdk.js`; see `games/README.md`
 - `docs/`: public docs; `docs/private/` is gitignored
@@ -48,6 +48,7 @@ CI: `.github/workflows/` has one workflow per app (`backend.yml`, `dashboard.yml
 ## Conventions
 
 - Config comes from environment variables (`${VAR:default}` in `application.yml`); typed settings use `@ConfigurationProperties` records.
+- Database: local dev uses Docker via `DB_URL`. Neon (project `icy-frost-14776837`, linked in `.neon`) is used when `DB_URL` is unset: `config/DatabaseUrlEnvironmentPostProcessor` converts `DATABASE_URL_UNPOOLED`/`DATABASE_URL` to JDBC. Never print values from `.env`.
 - Schema changes go through a new Flyway migration (`V<n>__description.sql`); never edit an applied one. Hibernate runs with `ddl-auto: validate`.
 - Simple CRUD uses Spring Data JPA; aggregate/reporting queries use `JdbcClient` with plain SQL.
 - Errors are RFC 9457 `ProblemDetail` JSON, mapped in `common/GlobalExceptionHandler`. Throw `NotFoundException`, `ConflictException`, `RateLimitExceededException` etc. instead of building responses in controllers.

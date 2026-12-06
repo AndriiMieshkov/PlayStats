@@ -1,7 +1,7 @@
 # Local development services. Values come from .env in this folder.
 services:
   postgres:
-    image: postgres:17-alpine
+    image: postgres:18-alpine # same major version as Neon
     container_name: playstats-postgres
     environment:
       POSTGRES_DB: ${POSTGRES_DB}
@@ -10,7 +10,8 @@ services:
     ports:
       - "127.0.0.1:5432:5432" # local only, not exposed to the network
     volumes:
-      - postgres-data:/var/lib/postgresql/data
+      # Postgres 18 images keep data under /var/lib/postgresql/<version>/docker
+      - postgres-data:/var/lib/postgresql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 5s

@@ -61,7 +61,7 @@ cp .env.example .env   # then fill in real values
 Requires Docker. Start the local database:
 
 ```bash
-docker compose up -d   # Postgres 17 on localhost:5432
+docker compose up -d   # Postgres 18 on localhost:5432
 ```
 
 ### Games
