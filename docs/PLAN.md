@@ -1,0 +1,16 @@
+# Roadmap
+
+| # | Step | Status |
+|---|------|--------|
+| 0 | Repo foundation: git, .gitignore, .env.example, README, CLAUDE.md | ✅ |
+| 1 | Backend scaffold: Spring Boot 3, Gradle, `/api/health` | ⬜ |
+| 2 | Local DB: Docker Compose Postgres, Flyway, `players` table | ⬜ |
+| 3 | Auth: register/login, BCrypt, JWT | ⬜ |
+| 4 | Games + score submission with validation | ⬜ |
+| 5 | Leaderboards: global and weekly | ⬜ |
+| 6 | Analytics events and aggregation | ⬜ |
+| 7 | Tests (JUnit, Testcontainers) + OpenAPI | ⬜ |
+| 8 | CI: GitHub Actions | ⬜ |
+| 9 | Games: port 1–2 HTML5 games, hook up the API | ⬜ |
+| 10 | Dashboard: React + Vite, charts, leaderboards | ⬜ |
+| 11 | Deploy: Dockerfile, Render, Neon, Vercel | ⬜ |

@@ -1,0 +1,55 @@
+# ===== Secrets / env =====
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# ===== Java / Gradle =====
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+*.class
+*.log
+hs_err_pid*
+out/
+bin/
+
+# ===== Node.js (dashboard, games tooling) =====
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.pnpm-store/
+dist/
+dist-ssr/
+.next/
+.vite/
+.cache/
+coverage/
+.vercel/
+*.tsbuildinfo
+
+# ===== IDEs =====
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+*.swp
+
+# ===== OS =====
+.DS_Store
+Thumbs.db
+
+# ===== Docker / local data =====
+postgres-data/
+*.dump
+
+# ===== Docs & AI tooling =====
+docs/private/
+CLAUDE.local.md
+.claude/settings.local.json
