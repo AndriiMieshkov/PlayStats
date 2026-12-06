@@ -60,7 +60,10 @@ echo "== Malformed requests"
 check "malformed JSON" 400 "$(code -X POST "$API/api/auth/login" -H "$J" -d '{"username":')"
 check "text/plain body" 415 "$(code -X POST "$API/api/auth/login" -H 'Content-Type: text/plain' -d 'username=a')"
 check "20 KB body" 413 "$(code -X POST "$API/api/auth/login" -H "$J" --data-binary "{\"username\":\"$(head -c 20000 /dev/zero | tr '\0' a)\"}")"
-check "SQL-like game slug" 404 "$(code "$API/api/games/x'%20OR%20'1'='1/leaderboard")"
+# 404 from the app, or 403 if an edge firewall (e.g. Cloudflare in front of Render) blocks it first
+SQL_SLUG=$(code "$API/api/games/x'%20OR%20'1'='1/leaderboard")
+[[ "$SQL_SLUG" == 403 ]] && SQL_SLUG=404
+check "SQL-like game slug (404, or 403 from edge firewall)" 404 "$SQL_SLUG"
 BODY=$(curl -s -X POST "$API/api/auth/login" -H "$J" -d '{"username":')
 if [[ "$BODY" == *Exception* || "$BODY" == *jackson* ]]; then check "error bodies hide internals" clean leaky; else check "error bodies hide internals" clean clean; fi
 

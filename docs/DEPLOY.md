@@ -65,7 +65,7 @@ CORS_ALLOWED_ORIGINS=https://playstats-games.vercel.app,https://playstats-dashbo
 - [ ] Games site: sign up, play Stack Tower, the score shows "Score saved" and appears on the leaderboard
 - [ ] Dashboard: the session you just played shows up in the stats for "Last 7 days"
 - [ ] Browser console on both sites: no CORS or Content-Security-Policy errors
-- [ ] Rate limits are per visitor, not global: after 10 wrong logins in a minute you get "Too many login attempts", while another network (e.g. phone on mobile data) can still log in. If the other network is blocked too, the proxy's IP is being used; see *Client IP behind the proxy* below
+- [ ] Rate limits are per visitor: set `CLIENT_IP_HEADER` first (see *Client IP behind the proxy* below), then the 11th wrong login in a minute gets "Too many login attempts" while another network can still log in
 - [ ] Fake requests are rejected in production:
 
   ```bash
@@ -82,6 +82,11 @@ A fresh database has empty charts. `docs/demo-data.sql` adds about 1,000 anonymo
 
 - **Deploys:** Render rebuilds when `backend/` changes and GitHub checks pass (`autoDeployTrigger: checksPass`). Vercel rebuilds both sites on every push to `main`.
 - **Security headers:** both `vercel.json` files send a strict Content-Security-Policy (only the site itself, Google Fonts and `*.onrender.com` for the API), `X-Frame-Options: DENY`, HSTS and related headers. If the API moves to another domain, update `connect-src` in both files.
-- **Client IP behind the proxy:** the API reads the visitor's IP from `X-Forwarded-For`, trusting only the proxy hop Render adds (`server.forward-headers-strategy: native`). Values a visitor adds themselves are ignored.
+- **Client IP behind the proxy:** on Render, requests arrive from a few rotating proxy addresses, so without configuration every visitor shares the same per-IP limits. Set `CLIENT_IP_HEADER` to a single-value header the edge overwrites on every request:
+  1. In Render, set `CLIENT_IP_DEBUG=true` and redeploy.
+  2. Make a few requests (e.g. open `/api/health`), then look in the logs for `Client IP debug:` lines.
+  3. Pick the header that holds your real IP and is a single value (typically `CF-Connecting-IP`). Don't pick `X-Forwarded-For`: clients can prepend to it.
+  4. Set `CLIENT_IP_HEADER` to that name, delete `CLIENT_IP_DEBUG`, and redeploy.
+  5. Check: `scripts/security-smoke-test.sh` should get `429` on the 11th login attempt.
 - **Secrets:** rotate `JWT_SECRET` in Render to log everyone out. To rotate the database password: reset it in Neon, run `neon env pull` again and paste the new `DATABASE_URL_UNPOOLED` into Render.
 - **Hiding the API docs:** set `API_DOCS_ENABLED=false` in Render.

@@ -7,8 +7,10 @@ import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.Ordered;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -30,6 +32,7 @@ import org.springframework.web.filter.CorsFilter;
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import com.playstats.auth.JwtProperties;
 import com.playstats.auth.TokenService;
+import com.playstats.common.ClientIpFilter;
 import com.playstats.common.RequestGuardFilter;
 import com.playstats.common.RequestGuardProperties;
 
@@ -56,6 +59,15 @@ public class SecurityConfig {
 				.anyRequest().authenticated())
 			.oauth2ResourceServer(oauth2 -> oauth2.jwt(Customizer.withDefaults()));
 		return http.build();
+	}
+
+	/** Runs before everything else so rate limits and logs see the visitor's IP (see ClientIpFilter). */
+	@Bean
+	FilterRegistrationBean<ClientIpFilter> clientIpFilter(@Value("${playstats.client-ip.header:}") String header,
+			@Value("${playstats.client-ip.debug:false}") boolean debug) {
+		FilterRegistrationBean<ClientIpFilter> registration = new FilterRegistrationBean<>(new ClientIpFilter(header, debug));
+		registration.setOrder(Ordered.HIGHEST_PRECEDENCE);
+		return registration;
 	}
 
 	@Bean

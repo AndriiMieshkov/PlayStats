@@ -20,6 +20,7 @@ import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 import com.jayway.jsonpath.JsonPath;
 import com.playstats.IntegrationTest;
+import com.playstats.RateLimitWindow;
 
 @IntegrationTest
 class AuthIntegrationTest {
@@ -114,6 +115,7 @@ class AuthIntegrationTest {
 
 	@Test
 	void loginIsRateLimitedPerClientIp() throws Exception {
+		RateLimitWindow.awaitFreshWindow();
 		String ip = "10.99.0." + (int) (Math.random() * 250 + 1);
 		for (int i = 0; i < 10; i++) {
 			mockMvc.perform(loginRequest("nobody_" + i, "wrong-password").with(remoteAddr(ip)))

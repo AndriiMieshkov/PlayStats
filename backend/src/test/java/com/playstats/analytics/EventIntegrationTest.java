@@ -19,6 +19,7 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 import com.playstats.IntegrationTest;
+import com.playstats.RateLimitWindow;
 import com.playstats.TestAuth;
 import com.playstats.TestAuth.TestPlayer;
 
@@ -89,6 +90,7 @@ class EventIntegrationTest {
 
 	@Test
 	void eventsAreRateLimitedPerClientIp() throws Exception {
+		RateLimitWindow.awaitFreshWindow();
 		UUID session = UUID.randomUUID();
 		for (int i = 0; i < 20; i++) {
 			send(event(session, "progress", i + 1)).andExpect(status().isAccepted());

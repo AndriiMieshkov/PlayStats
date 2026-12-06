@@ -45,6 +45,11 @@ playstats:
   auth:
     max-logins-per-minute: ${AUTH_MAX_LOGINS_PER_MINUTE:10}
     max-registrations-per-minute: ${AUTH_MAX_REGISTRATIONS_PER_MINUTE:5}
+  client-ip:
+    # Header carrying the visitor's IP behind edge proxies (e.g. CF-Connecting-IP on Render/Cloudflare).
+    # Empty = use the connection address. CLIENT_IP_DEBUG=true logs candidate headers for 10 requests.
+    header: ${CLIENT_IP_HEADER:}
+    debug: ${CLIENT_IP_DEBUG:false}
   request-guard:
     requests-per-minute: ${API_MAX_REQUESTS_PER_MINUTE:300}
     max-body-bytes: 16384
