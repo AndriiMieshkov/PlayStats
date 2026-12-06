@@ -17,7 +17,12 @@ import com.playstats.game.GameRepository;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.tags.Tag;
+
 @RestController
+@Tag(name = "Leaderboards")
 public class LeaderboardController {
 
 	public record Entry(int rank, String username, int score, Instant achievedAt) {
@@ -35,9 +40,13 @@ public class LeaderboardController {
 		this.leaderboardRepository = leaderboardRepository;
 	}
 
+	@Operation(summary = "Game leaderboard",
+			description = "Each player's best score, ranked. Equal scores are ranked by who got there first.")
 	@GetMapping("/api/games/{slug}/leaderboard")
 	public LeaderboardResponse leaderboard(@PathVariable String slug,
+			@Parameter(description = "all = all time, week = since Monday 00:00 UTC")
 			@RequestParam(defaultValue = "all") LeaderboardPeriod period,
+			@Parameter(description = "Number of entries, 1–100")
 			@RequestParam(defaultValue = "10") @Min(1) @Max(100) int limit) {
 		Game game = gameRepository.findBySlug(slug)
 			.orElseThrow(() -> new NotFoundException("Game not found: " + slug));

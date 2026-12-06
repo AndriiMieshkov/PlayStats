@@ -6,7 +6,11 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+
 @RestController
+@Tag(name = "Games")
 @RequestMapping("/api/games")
 public class GameController {
 
@@ -16,6 +20,7 @@ public class GameController {
 		this.gameRepository = gameRepository;
 	}
 
+	@Operation(summary = "List games")
 	@GetMapping
 	public List<GameResponse> list() {
 		return gameRepository.findAllByOrderByNameAsc().stream().map(GameResponse::from).toList();

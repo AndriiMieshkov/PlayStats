@@ -19,7 +19,13 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
+
 @RestController
+@Tag(name = "Analytics")
 public class AnalyticsController {
 
 	private final AnalyticsService analyticsService;
@@ -28,7 +34,13 @@ public class AnalyticsController {
 		this.analyticsService = analyticsService;
 	}
 
-	/** Open to anonymous players; a valid bearer token links the event to the player. */
+	@Operation(summary = "Record a gameplay event",
+			description = "Works without a token. If a bearer token is sent, the event is linked to that player. "
+					+ "Group events of one play with the same sessionId. Rate-limited per client IP.")
+	@ApiResponse(responseCode = "202", description = "Event recorded")
+	@ApiResponse(responseCode = "400", description = "Invalid event")
+	@ApiResponse(responseCode = "404", description = "Unknown game")
+	@ApiResponse(responseCode = "429", description = "Too many events from this IP")
 	@PostMapping("/api/games/{slug}/events")
 	@ResponseStatus(HttpStatus.ACCEPTED)
 	public void record(@PathVariable String slug, @Valid @RequestBody EventRequest request,
@@ -37,8 +49,12 @@ public class AnalyticsController {
 		analyticsService.record(slug, request, playerId, httpRequest.getRemoteAddr());
 	}
 
+	@Operation(summary = "Game stats",
+			description = "Sessions, completion rate, average session length, unique players, plays per UTC day "
+					+ "and a start → steps → finish drop-off funnel.")
 	@GetMapping("/api/games/{slug}/stats")
 	public StatsResponse stats(@PathVariable String slug,
+			@Parameter(description = "Window in days, ending today (UTC), 1–365")
 			@RequestParam(defaultValue = "30") @Min(1) @Max(365) int days) {
 		return analyticsService.stats(slug, days);
 	}
