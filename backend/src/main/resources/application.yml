@@ -18,6 +18,8 @@ spring:
 
 server:
   port: ${SERVER_PORT:8080}
+  # Use the client IP from X-Forwarded-For when running behind a trusted proxy (e.g. Render)
+  forward-headers-strategy: native
 
 management:
   endpoints:
@@ -31,5 +33,7 @@ playstats:
     expiration: ${JWT_EXPIRATION_MINUTES:60}m
   scores:
     max-submissions-per-minute: ${SCORES_MAX_PER_MINUTE:10}
+  analytics:
+    max-events-per-minute: ${EVENTS_MAX_PER_MINUTE:60}
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}

@@ -70,8 +70,12 @@ curl localhost:8080/api/health
 | POST | `/api/games/{slug}/scores` | Bearer JWT | Submit `{ score, durationMs }` → saved score + `personalBest` |
 | GET | `/api/games/{slug}/leaderboard?period=all\|week&limit=10` | – | Each player's best score, ranked (ties → earliest) |
 | GET | `/api/players/me/scores` | Bearer JWT | Best score per game + 20 most recent scores |
+| POST | `/api/games/{slug}/events` | optional | Record `{ sessionId, type: start\|progress\|finish\|quit, step? }` → 202 |
+| GET | `/api/games/{slug}/stats?days=30` | – | Sessions, completion rate, avg session length, unique players, plays per day, drop-off funnel |
 
 The weekly leaderboard covers the current calendar week (Monday 00:00 UTC onward). Usernames are case-insensitive.
+
+Analytics events work for anonymous players too; a bearer token links them to the player. A play session is all events with the same `sessionId` (a UUID the game generates). `progress` events carry the level/stage reached and drive the funnel. Events are limited to `EVENTS_MAX_PER_MINUTE` per client IP.
 
 Score submissions are checked server-side: each game has a max score, a minimum session length and a max points-per-second rate (422 if violated), and each player is limited to `SCORES_MAX_PER_MINUTE` submissions per minute (429 with `Retry-After`).
 
