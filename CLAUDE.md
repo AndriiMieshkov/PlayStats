@@ -14,7 +14,7 @@ PlayStats is a portfolio full-stack app: a Spring Boot backend, a React dashboar
 
 ## Layout
 
-- `backend/`: Spring Boot 3, Java 21, Gradle (Kotlin DSL), PostgreSQL + Flyway
+- `backend/`: Spring Boot 4, Java 21, Gradle (Kotlin DSL), PostgreSQL + Flyway
 - `dashboard/`: React + Vite + TypeScript
 - `games/`: static HTML5 games
 - `docs/`: public docs; `docs/private/` is gitignored

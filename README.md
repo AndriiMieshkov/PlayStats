@@ -8,7 +8,7 @@ A mini-game platform with leaderboards and analytics. Players play small HTML5 g
 
 | Layer | Tech |
 |-------|------|
-| Backend | Java 21, Spring Boot 3, Gradle, Spring Security (JWT) |
+| Backend | Java 21, Spring Boot 4, Gradle, Spring Security (JWT) |
 | Database | PostgreSQL, Flyway migrations |
 | Dashboard | React, Vite, TypeScript |
 | Games | HTML5 / JavaScript |
@@ -40,4 +40,31 @@ docs/        Architecture and API notes
 cp .env.example .env   # then fill in real values
 ```
 
-More setup steps will be added as the project grows.
+Requires Docker. Start the local database:
+
+```bash
+docker compose up -d   # Postgres 17 on localhost:5432
+```
+
+### Backend
+
+Requires a JDK 17+ to run Gradle. Java 21 is downloaded automatically by the Gradle toolchain.
+The backend reads `../.env` automatically; Flyway applies migrations on startup.
+
+```bash
+cd backend
+./gradlew test      # run tests (spins up a throwaway Postgres via Testcontainers)
+./gradlew bootRun   # start API on http://localhost:8080 (change with SERVER_PORT in .env)
+curl localhost:8080/api/health
+```
+
+## API
+
+| Method | Path | Auth | Description |
+|--------|------|------|-------------|
+| GET | `/api/health` | – | Service status |
+| POST | `/api/auth/register` | – | Create account → `{ token, expiresAt, player }` |
+| POST | `/api/auth/login` | – | Log in with username + password → `{ token, expiresAt, player }` |
+| GET | `/api/players/me` | Bearer JWT | Current player |
+
+Errors use RFC 9457 problem-detail JSON (`{ status, title, detail, errors? }`).

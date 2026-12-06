@@ -1,0 +1,5 @@
+# Test-only values; never use this secret anywhere else.
+playstats:
+  jwt:
+    secret: test-secret-test-secret-test-secret-0123456789
+    expiration: 15m
