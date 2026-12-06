@@ -11,6 +11,6 @@
 | 6 | Analytics events and aggregation | ✅ |
 | 7 | Tests (JUnit, Testcontainers) + OpenAPI + coverage | ✅ |
 | 8 | CI: GitHub Actions | ✅ |
-| 9 | Games: port 1–2 HTML5 games, hook up the API | ⬜ |
+| 9 | Games: Stack Tower + Memory Flip (original pixel art), JS SDK | ✅ |
 | 10 | Dashboard: React + Vite, charts, leaderboards | ⬜ |
 | 11 | Deploy: Dockerfile, Render, Neon, Vercel | ⬜ |

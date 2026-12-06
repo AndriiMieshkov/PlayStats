@@ -1,0 +1,223 @@
+// PlayStats SDK: auth, play sessions (analytics events + score submission) and leaderboards.
+//
+//   import { auth, startSession, getLeaderboard } from '../shared/playstats-sdk.js';
+//   const session = startSession('stack-tower');   // sends "start"
+//   session.progress(2);                            // level/stage reached
+//   const result = await session.finish(score);    // sends "finish", submits score if logged in
+//
+// Analytics calls never throw: a game must keep working when the server is down or asleep.
+
+import { API_URL } from '../config.js';
+
+const TOKEN_KEY = 'playstats.auth';
+
+export class ApiError extends Error {
+  constructor(status, detail) {
+    super(detail);
+    this.status = status;
+    this.detail = detail;
+  }
+}
+
+// ---------- storage (can be unavailable in private mode) ----------
+
+function readAuth() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(TOKEN_KEY));
+    if (saved && new Date(saved.expiresAt) > new Date()) return saved;
+  } catch { /* ignore */ }
+  return null;
+}
+
+function writeAuth(value) {
+  try {
+    if (value) localStorage.setItem(TOKEN_KEY, JSON.stringify(value));
+    else localStorage.removeItem(TOKEN_KEY);
+  } catch { /* ignore */ }
+}
+
+// ---------- HTTP ----------
+
+async function request(path, { method = 'GET', body, token, keepalive = false } = {}) {
+  const headers = {};
+  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  if (token) headers.Authorization = `Bearer ${token}`;
+
+  let response;
+  try {
+    response = await fetch(API_URL + path, {
+      method,
+      headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
+      keepalive,
+    });
+  } catch {
+    throw new ApiError(0, 'Server unreachable');
+  }
+
+  const text = await response.text();
+  let data = null;
+  try { data = text ? JSON.parse(text) : null; } catch { /* non-JSON error page */ }
+  if (!response.ok) {
+    throw new ApiError(response.status, data?.detail ?? response.statusText ?? 'Request failed');
+  }
+  return data;
+}
+
+// ---------- auth ----------
+
+const listeners = new Set();
+let current = readAuth();
+
+function setAuth(value) {
+  current = value;
+  writeAuth(value);
+  listeners.forEach((listener) => listener(auth.player()));
+}
+
+export const auth = {
+  /** @returns {{id:number, username:string}|null} */
+  player: () => (current ? current.player : null),
+
+  isLoggedIn: () => current !== null && new Date(current.expiresAt) > new Date(),
+
+  async register(username, email, password) {
+    setAuth(await request('/api/auth/register', { method: 'POST', body: { username, email, password } }));
+    return auth.player();
+  },
+
+  async login(username, password) {
+    setAuth(await request('/api/auth/login', { method: 'POST', body: { username, password } }));
+    return auth.player();
+  },
+
+  logout: () => setAuth(null),
+
+  /** Calls listener(player|null) whenever the login state changes. Returns an unsubscribe function. */
+  onChange(listener) {
+    listeners.add(listener);
+    return () => listeners.delete(listener);
+  },
+};
+
+function token() {
+  if (current && !auth.isLoggedIn()) setAuth(null); // expired
+  return current?.token;
+}
+
+// ---------- server wake-up ----------
+
+/**
+ * Pings /api/health until the server answers. Free hosting puts the backend to sleep, so the first
+ * request can take 30–60 s. onWaiting() is called once if the server doesn't answer quickly.
+ * @returns {Promise<boolean>} whether the server is up
+ */
+export async function wakeServer({ onWaiting = () => {}, timeoutMs = 90_000 } = {}) {
+  const deadline = Date.now() + timeoutMs;
+  let waiting = false;
+  const notifyWaiting = () => {
+    if (!waiting) onWaiting();
+    waiting = true;
+  };
+  const waitingTimer = setTimeout(notifyWaiting, 1500);
+  try {
+    while (Date.now() < deadline) {
+      try {
+        await request('/api/health');
+        return true;
+      } catch {
+        notifyWaiting();
+        await new Promise((resolve) => setTimeout(resolve, 3000));
+      }
+    }
+    return false;
+  } finally {
+    clearTimeout(waitingTimer);
+  }
+}
+
+// ---------- games & leaderboards ----------
+
+export const getGames = () => request('/api/games');
+
+/** @param {'all'|'week'} period */
+export const getLeaderboard = (game, period = 'all', limit = 10) =>
+  request(`/api/games/${encodeURIComponent(game)}/leaderboard?period=${period}&limit=${limit}`);
+
+// ---------- play sessions ----------
+
+async function sendEvent(game, body, keepalive = false) {
+  const path = `/api/games/${encodeURIComponent(game)}/events`;
+  try {
+    await request(path, { method: 'POST', body, token: token(), keepalive });
+  } catch (error) {
+    if (error.status === 401) {
+      // Token rejected (e.g. server secret changed): forget it and record the event anonymously
+      setAuth(null);
+      await request(path, { method: 'POST', body, keepalive }).catch(() => {});
+    }
+    // Analytics is best-effort; anything else is ignored
+  }
+}
+
+/**
+ * Result of {@link Session#finish}:
+ *   { saved: true, personalBest: boolean }
+ *   { saved: false, reason: 'not-logged-in' | 'zero' | 'rejected' | 'offline', message?: string }
+ */
+class Session {
+  #game;
+  #id = crypto.randomUUID();
+  #startedAt = performance.now();
+  #ended = false;
+  #lastStep = 0;
+
+  constructor(game) {
+    this.#game = game;
+    sendEvent(game, { sessionId: this.#id, type: 'start' });
+  }
+
+  get active() {
+    return !this.#ended;
+  }
+
+  /** Report the level/stage reached (1, 2, 3…). Repeated or lower steps are ignored. */
+  progress(step) {
+    if (this.#ended || step <= this.#lastStep) return;
+    this.#lastStep = step;
+    sendEvent(this.#game, { sessionId: this.#id, type: 'progress', step });
+  }
+
+  /** End the session with a final score. Submits it if the player is logged in. */
+  async finish(score) {
+    if (this.#ended) return { saved: false, reason: 'rejected', message: 'Session already ended' };
+    this.#ended = true;
+    const durationMs = Math.max(1, Math.round(performance.now() - this.#startedAt));
+    sendEvent(this.#game, { sessionId: this.#id, type: 'finish' });
+
+    if (!auth.isLoggedIn()) return { saved: false, reason: 'not-logged-in' };
+    if (score <= 0) return { saved: false, reason: 'zero' };
+    try {
+      const saved = await request(`/api/games/${encodeURIComponent(this.#game)}/scores`, {
+        method: 'POST',
+        body: { score, durationMs },
+        token: token(),
+      });
+      return { saved: true, personalBest: saved.personalBest };
+    } catch (error) {
+      if (error.status === 401) setAuth(null);
+      return { saved: false, reason: error.status === 0 ? 'offline' : 'rejected', message: error.detail };
+    }
+  }
+
+  /** Player left before finishing (drop-off). Safe to call from a pagehide handler. */
+  quit() {
+    if (this.#ended) return;
+    this.#ended = true;
+    sendEvent(this.#game, { sessionId: this.#id, type: 'quit' }, true);
+  }
+}
+
+export function startSession(game) {
+  return new Session(game);
+}

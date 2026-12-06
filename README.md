@@ -13,7 +13,7 @@ A mini-game platform with leaderboards and analytics. Players play small HTML5 g
 | Backend | Java 21, Spring Boot 4, Gradle, Spring Security (JWT) |
 | Database | PostgreSQL, Flyway migrations |
 | Dashboard | React, Vite, TypeScript |
-| Games | HTML5 / JavaScript |
+| Games | HTML5 canvas, vanilla JS modules, pixel art |
 | Testing | JUnit 5, Testcontainers |
 | DevOps | Docker, Docker Compose, GitHub Actions |
 | Hosting | Render (API), Neon (DB), Vercel (frontend) |
@@ -47,6 +47,14 @@ Requires Docker. Start the local database:
 ```bash
 docker compose up -d   # Postgres 17 on localhost:5432
 ```
+
+### Games
+
+```bash
+python3 -m http.server 5500 -d games   # http://localhost:5500 (backend must be running)
+```
+
+See [games/README.md](games/README.md) for the SDK and how to add a game.
 
 ### Backend
 

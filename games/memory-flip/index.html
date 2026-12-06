@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Memory Flip · PlayStats</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../shared/style.css">
+</head>
+<body>
+  <div class="page">
+    <header class="topbar">
+      <h1>Memory Flip</h1>
+      <a href="../">&larr; All games</a>
+    </header>
+    <div id="server-status" hidden></div>
+
+    <div class="layout">
+      <main>
+        <div class="hud">
+          <span>Time <strong id="time">0</strong>s</span>
+          <span>Pairs <strong id="pairs">0</strong>/8</span>
+          <span>Misses <strong id="misses">0</strong></span>
+        </div>
+        <div class="stage" style="--ratio: 0.75">
+          <canvas id="game" aria-label="Memory Flip game"></canvas>
+          <div class="overlay" id="overlay">
+            <h2 id="overlay-title">Memory Flip</h2>
+            <p id="overlay-text">Find all 8 pairs. The faster you are and the fewer misses you make, the higher your score.</p>
+            <p class="big" id="overlay-score" hidden></p>
+            <p class="result" id="overlay-result"></p>
+            <button class="btn" id="play" type="button">Play</button>
+          </div>
+        </div>
+      </main>
+      <aside>
+        <section class="panel" id="account"></section>
+        <section class="panel" id="leaderboard"></section>
+      </aside>
+    </div>
+  </div>
+  <script type="module" src="./game.js"></script>
+</body>
+</html>
