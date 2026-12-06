@@ -6,7 +6,21 @@
 
 A mini-game platform with leaderboards and analytics. Players play small HTML5 games, scores and gameplay events go to a Java backend, and a dashboard shows the stats.
 
-> 🚧 Work in progress
+## Live demo
+
+| | |
+|---|---|
+| 🎮 Games | _link after deploy_ |
+| 📊 Dashboard | _link after deploy_ |
+| 📖 API docs | _link after deploy_ (`/swagger-ui.html`) |
+
+The API runs on a free plan that sleeps when idle, so the first request can take up to a minute ("Waking the server…").
+
+| Dashboard | Stack Tower | Memory Flip |
+|---|---|---|
+| ![Analytics dashboard](docs/screenshots/dashboard.jpg) | ![Stack Tower game](docs/screenshots/stack-tower.jpg) | ![Memory Flip game](docs/screenshots/memory-flip.jpg) |
+
+Deployment: [docs/DEPLOY.md](docs/DEPLOY.md) (Render + Neon + Vercel, all free tier).
 
 ## Tech stack
 
@@ -18,9 +32,9 @@ A mini-game platform with leaderboards and analytics. Players play small HTML5 g
 | Games | HTML5 canvas, vanilla JS modules, pixel art |
 | Testing | JUnit 5, Testcontainers |
 | DevOps | Docker, Docker Compose, GitHub Actions |
-| Hosting | Render (API), Neon (DB), Vercel (frontend) |
+| Hosting | Render (API, Docker), Neon (Postgres), Vercel (games, dashboard) |
 
-## Features (planned)
+## Features
 
 - Player accounts with JWT auth
 - Score submission with server-side validation (rate limits, plausibility checks)

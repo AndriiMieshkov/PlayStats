@@ -41,6 +41,8 @@ Games: `python3 -m http.server 5500 -d games` → http://localhost:5500 (`cd gam
 
 Swagger UI: http://localhost:8080/swagger-ui.html
 
+Deploy: see `docs/DEPLOY.md`. `render.yaml` + `backend/Dockerfile` (API on Render), `games/vercel.json` + `dashboard/vercel.json` (Vercel, strict CSP). Games build: `PLAYSTATS_API_URL=https://… npm run build` in `games/`. Security smoke test against any API: `scripts/security-smoke-test.sh <api-url> <allowed-origin>`.
+
 CI: `.github/workflows/` has one workflow per app (`backend.yml`, `dashboard.yml`, `games.yml`), each triggered by changes to its folder. Dependabot is configured in `.github/dependabot.yml`.
 
 ## Conventions

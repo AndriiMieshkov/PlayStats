@@ -28,11 +28,15 @@ management:
         include: health,info
 
 springdoc:
-  # Only document the responses declared with @ApiResponse, not every @ExceptionHandler on every endpoint
-  override-with-generic-response: false
+  # Public on purpose: the API docs are part of the portfolio. Set API_DOCS_ENABLED=false to hide them.
+  api-docs:
+    enabled: ${API_DOCS_ENABLED:true}
   swagger-ui:
+    enabled: ${API_DOCS_ENABLED:true}
     operations-sorter: method
     tags-sorter: alpha
+  # Only document the responses declared with @ApiResponse, not every @ExceptionHandler on every endpoint
+  override-with-generic-response: false
 
 playstats:
   jwt:

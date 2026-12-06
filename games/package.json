@@ -2,8 +2,9 @@
   "name": "playstats-games",
   "private": true,
   "type": "module",
-  "description": "Static games; no build step. package.json only enables ES modules for Node's test runner.",
+  "description": "Static games; no dependencies. package.json enables ES modules for Node's test runner and the deploy build.",
   "scripts": {
-    "test": "node --test"
+    "test": "node --test",
+    "build": "node scripts/build.js"
   }
 }
