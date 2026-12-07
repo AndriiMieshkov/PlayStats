@@ -199,3 +199,10 @@ a { color: var(--accent); }
 .game-card h2 { font-size: 12px; margin: 0 0 8px; color: var(--accent); }
 .game-card p { margin: 0; color: var(--muted); }
 .game-card.soon { opacity: 0.5; pointer-events: none; }
+
+/* ----- game notes (below the stage) ----- */
+.status-line { min-height: 1.7em; margin: 8px 2px; color: var(--accent); }
+.explain { margin-top: 8px; }
+.explain p { color: var(--muted); margin: 0 0 10px; }
+.explain strong, .explain em { color: var(--text); font-style: normal; }
+

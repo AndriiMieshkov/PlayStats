@@ -48,3 +48,26 @@ describe('memory-flip sprite sheet', () => {
     for (let i = 0; i < 4; i++) assert.ok(frames.has(`sparkle/sparkle-${i}`), `sparkle frame ${i}`);
   });
 });
+
+describe('hive-mind sprite sheet', () => {
+  const { data, frames, png } = loadSheet('hive-mind');
+
+  it('matches its PNG', () => {
+    assert.deepEqual(png, { w: data.meta.size.w, h: data.meta.size.h });
+  });
+
+  it('has every frame the game draws', () => {
+    const expected = {
+      'hive-bees/bee-0': [12, 10], 'hive-bees/bee-1': [12, 10], 'hive-bees/rival-0': [12, 10], 'hive-bees/rival-1': [12, 10],
+      'hive-hives/player-0': [22, 20], 'hive-hives/rival-0': [22, 20],
+      'hive-flowers/daisy-0': [7, 9], 'hive-flowers/tulip-0': [7, 9], 'hive-flowers/bluebell-0': [7, 9],
+      'hive-flowers/drop-0': [7, 9], 'hive-grass/grass-0': [16, 16],
+    };
+    for (const [name, size] of Object.entries(expected)) {
+      const f = frames.get(name);
+      assert.ok(f, `missing ${name}`);
+      assert.deepEqual([f.w, f.h], size, name);
+    }
+  });
+});
+

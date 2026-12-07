@@ -16,9 +16,13 @@ A mini-game platform with leaderboards and analytics. Players play small HTML5 g
 
 The API runs on a free plan that sleeps when idle, so the first request can take up to a minute ("Waking the server…").
 
-| Dashboard | Stack Tower | Memory Flip |
-|---|---|---|
-| ![Analytics dashboard](docs/screenshots/dashboard.jpg) | ![Stack Tower game](docs/screenshots/stack-tower.jpg) | ![Memory Flip game](docs/screenshots/memory-flip.jpg) |
+| Dashboard | Hive Mind |
+|---|---|
+| ![Analytics dashboard](docs/screenshots/dashboard.jpg) | ![Hive Mind game with the rival's search areas shown](docs/screenshots/hive-mind.jpg) |
+
+| Stack Tower | Memory Flip |
+|---|---|
+| ![Stack Tower game](docs/screenshots/stack-tower.jpg) | ![Memory Flip game](docs/screenshots/memory-flip.jpg) |
 
 Deployment: [docs/DEPLOY.md](docs/DEPLOY.md) (Render + Neon + Vercel, all free tier).
 
@@ -29,10 +33,20 @@ Deployment: [docs/DEPLOY.md](docs/DEPLOY.md) (Render + Neon + Vercel, all free t
 | Backend | Java 21, Spring Boot 4, Gradle, Spring Security (JWT) |
 | Database | PostgreSQL, Flyway migrations |
 | Dashboard | React 19, Vite, TypeScript, Recharts, Vitest |
-| Games | HTML5 canvas, vanilla JS modules, pixel art |
+| Games | HTML5 canvas, vanilla JS modules, Aseprite pixel art, Web Audio synth |
 | Testing | JUnit 5, Testcontainers |
 | DevOps | Docker, Docker Compose, GitHub Actions |
 | Hosting | Render (API, Docker), Neon (Postgres), Vercel (games, dashboard) |
+
+## Games
+
+| Game | Idea |
+|------|------|
+| **Hive Mind** | Out-forage a rival hive driven by the **Bees Algorithm** (Pham et al., 2005): scouts, elite/selected sites, neighbourhood shrinking and site abandonment on a meadow that depletes as bees harvest it. A toggle draws the algorithm's search areas live. The algorithm is tested to beat random search by >1.5× and to drain most of a rich patch once found. |
+| **Stack Tower** | Timing game: drop sliding blocks; overhangs are cut, perfect drops build a combo. |
+| **Memory Flip** | Find 8 pairs fast with few misses. |
+
+All three are vanilla JS on a 144 px canvas with Aseprite pixel art and synthesised 8-bit sounds (no engine, no audio files).
 
 ## Features
 

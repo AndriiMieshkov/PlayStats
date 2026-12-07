@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hive Mind · PlayStats</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../shared/style.css">
+</head>
+<body>
+  <div class="page">
+    <header class="topbar">
+      <h1>Hive Mind</h1>
+      <div class="topbar-actions">
+        <button class="btn btn-small" id="sound" type="button" aria-pressed="true">Sound: on</button>
+        <a href="../">&larr; All games</a>
+      </div>
+    </header>
+    <div id="server-status" hidden></div>
+
+    <div class="layout">
+      <main>
+        <div class="hud">
+          <span>Day <strong id="day">1</strong>/7</span>
+          <span>You <strong id="you">0</strong></span>
+          <span>Rival <strong id="rival">0</strong></span>
+        </div>
+        <div class="stage stage-card">
+          <canvas id="game" aria-label="Hive Mind game: tap the meadow to send bees"></canvas>
+          <div class="overlay" id="overlay">
+            <h2 id="overlay-title">Hive Mind</h2>
+            <p id="overlay-text">Tap the meadow to send your 5 bees each day. Find the rich flower patches before the rival hive does. Patches run dry as bees harvest them.</p>
+            <p class="big" id="overlay-score" hidden></p>
+            <p class="result" id="overlay-result"></p>
+            <button class="btn" id="play" type="button">Play</button>
+          </div>
+        </div>
+        <p class="status-line" id="status" aria-live="polite"></p>
+        <section class="panel explain">
+          <h2>How the rival thinks</h2>
+          <p>The lavender hive runs the <strong>Bees Algorithm</strong> (Pham et al., 2005), a swarm-intelligence method modelled on honey-bee foraging. Each day 2 <em>scouts</em> try random spots. The best spot it knows gets 2 <em>foragers</em>, the next best 1, each searching a neighbourhood around it. When a spot stops improving its neighbourhood shrinks, and after 2 poor days it is abandoned.</p>
+          <button class="btn btn-small" id="mind" type="button" aria-pressed="false">Show the rival's mind</button>
+        </section>
+      </main>
+      <aside>
+        <section class="panel" id="account"></section>
+        <section class="panel" id="leaderboard"></section>
+      </aside>
+    </div>
+  </div>
+  <script type="module" src="./game.js"></script>
+</body>
+</html>

@@ -20,12 +20,13 @@ class GameControllerTest {
 	void listsSeededGamesWithoutAuth() throws Exception {
 		mockMvc.perform(get("/api/games"))
 			.andExpect(status().isOk())
-			.andExpect(jsonPath("$.length()").value(3))
+			.andExpect(jsonPath("$.length()").value(4))
 			.andExpect(jsonPath("$[0].slug").value("dodge-runner"))
 			.andExpect(jsonPath("$[0].name").value("Dodge Runner"))
 			.andExpect(jsonPath("$[0].maxScore").value(100000))
 			// Plausibility limits are internal and not exposed
-			.andExpect(jsonPath("$[0].minDurationMs").doesNotExist());
+			.andExpect(jsonPath("$[0].minDurationMs").doesNotExist())
+			.andExpect(jsonPath("$[1].slug").value("hive-mind"));
 	}
 
 }

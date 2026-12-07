@@ -149,7 +149,7 @@ class FakeRequestsTest {
 			.andExpect(status().isNotFound())
 			.andExpect(jsonPath("$.detail").value("Game not found: x' OR '1'='1"));
 		Integer games = jdbcTemplate.queryForObject("SELECT count(*) FROM games", Integer.class);
-		assertThat(games).isEqualTo(3);
+		assertThat(games).isEqualTo(4);
 	}
 
 	// ---------- helpers ----------

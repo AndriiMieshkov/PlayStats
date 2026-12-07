@@ -66,6 +66,10 @@ lib.RAMPS = {
   creamDark = { "w", "e", "E" },
   brown = { "n", "N", "m" },
   silver = { "W", "s", "S" },
+  orange = { "o", "O", "N" },
+  lavender = { "W", "p", "P" },
+  straw = { "y", "Y", "u" },
+  leaf = { "g", "G", "h" },
 }
 
 function lib.color(key)
@@ -136,7 +140,9 @@ end
 
 -- Turns a material mask into shaded pixel art centred on an image of size (width, height).
 -- materials maps material symbols to ramp names, e.g. { ["#"] = "red", ["%"] = "gold" }.
-function lib.shade(image, rows, materials, width, height)
+-- Pass position = { x, y } to place the mask's top-left pixel there instead of centring (for animation frames
+-- where a body must stay put while other parts move).
+function lib.shade(image, rows, materials, width, height, position)
   local h, w = #rows, #rows[1]
   for i, row in ipairs(rows) do
     assert(#row == w, string.format("mask row %d is %d wide, expected %d", i, #row, w))
@@ -154,9 +160,12 @@ function lib.shade(image, rows, materials, width, height)
       end
     end
   end
-  -- centre the shape plus its 1px outline
+  -- centre the shape plus its 1px outline, unless a position is given
   local ox = math.floor((width - (x1 - x0 + 3)) / 2) - x0 + 2
   local oy = math.floor((height - (y1 - y0 + 3)) / 2) - y0 + 2
+  if position then
+    ox, oy = position.x, position.y
+  end
 
   for y = y0 - 1, y1 + 1 do
     for x = x0 - 1, x1 + 1 do
@@ -191,6 +200,11 @@ end
 function lib.dir()
   local source = debug.getinfo(1, "S").source:gsub("^@", "")
   return source:match("(.*)[/\\]") or "."
+end
+
+-- Same as shade, with the mask's top-left pixel at (x, y).
+function lib.shadeAt(image, rows, materials, x, y)
+  lib.shade(image, rows, materials, image.width, image.height, { x = x, y = y })
 end
 
 return lib

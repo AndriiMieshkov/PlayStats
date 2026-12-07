@@ -17,7 +17,7 @@ PlayStats is a portfolio full-stack app: a Spring Boot backend, a React dashboar
 
 - `backend/`: Spring Boot 4, Java 21 (Gradle toolchain), Gradle Kotlin DSL, PostgreSQL 18 (same as Neon) + Flyway
 - `dashboard/`: React 19 + Vite + TypeScript, Recharts, Vitest; reads `VITE_*` from the root `.env` (`envDir: '..'`)
-- `games/`: static HTML5 pixel games (no build step, ES modules) + `shared/playstats-sdk.js`; see `games/README.md`
+- `games/`: static HTML5 pixel games (Stack Tower, Memory Flip, Hive Mind; no build step, ES modules) + `shared/playstats-sdk.js`; see `games/README.md`. Hive Mind's rival is the Bees Algorithm in `hive-mind/logic.js` (seeded RNG; keep its tests deterministic)
 - `games/art/`: Aseprite sources + Lua generator scripts; `art/export.sh` writes the sprite sheets in `games/assets/` (committed, loaded via `shared/assets.js`). Aseprite CLI: `/Applications/Aseprite.app/Contents/MacOS/aseprite`
 - `docs/`: public docs (`DEPLOY.md`, `demo-data.sql`, screenshots); `docs/private/` is gitignored
 - `scripts/`: `security-smoke-test.sh` (fake/abusive requests against any API)

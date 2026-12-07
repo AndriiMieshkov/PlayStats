@@ -15,3 +15,4 @@ export_sheet() { # name sources...
 }
 
 export_sheet memory-flip memory-icons.aseprite memory-cards.aseprite sparkle.aseprite
+export_sheet hive-mind hive-bees.aseprite hive-hives.aseprite hive-flowers.aseprite hive-grass.aseprite

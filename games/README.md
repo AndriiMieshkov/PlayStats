@@ -6,6 +6,9 @@ Static HTML5 pixel games. No build step: plain ES modules served as files.
 |------|--------|-------|---------------------------|
 | Stack Tower | `stack-tower/` | blocks placed | every 5 blocks |
 | Memory Flip | `memory-flip/` | `max(200, 5000 − 50·seconds − 50·misses)` | each pair found |
+| Hive Mind | `hive-mind/` | nectar collected in 7 days (meadow holds 900) | each day |
+
+**Hive Mind and the Bees Algorithm** (`hive-mind/logic.js`): the meadow is a sum of flower patches whose nectar drops as bees harvest them. The rival hive runs the Bees Algorithm with 5 bees a day: 2 scouts sample random spots; the best known site gets 2 foragers and the next best 1, each searching a neighbourhood around the site; a site that doesn't improve has its neighbourhood shrunk (×0.6) and is abandoned after 2 such days. Everything is seeded (`createRng`) so tests are reproducible; they check the configuration, site moves, shrinking/abandonment, exploitation of a found patch and that it beats random search.
 
 ## Run locally
 
@@ -71,6 +74,7 @@ sfx.play('flip');
 |------|---------------------|
 | Memory Flip | flip → `flip` (noise swish + tick), pair → `match` (rising chirp), wrong pair → `mismatch` (low buzz), Play → `button` |
 | Stack Tower | drop → `place` (thud), perfect drops in a row → `combo-1`…`combo-4` (arpeggio, a minor third higher each time), missed block → `miss` (falling whoop), Play → `button` |
+| Hive Mind | send a bee → `buzz`, bee collects nectar → `nectar` (plink), finds nothing → `empty`, Play → `button` (the rival's bees are silent) |
 
 ## Art (Aseprite)
 
@@ -78,7 +82,7 @@ Sprites are made in [Aseprite](https://www.aseprite.org) and exported to sprite 
 
 ```
 art/palette.gpl            32-colour palette shared by all games (load it in Aseprite: Palette > Load)
-art/*.aseprite             editable sources (memory-icons, memory-cards, sparkle)
+art/*.aseprite             editable sources (memory-*, sparkle, hive-*)
 art/scripts/lib.lua        mask-to-pixel-art helpers: 1px outline + 3-tone shading lit from the top-left
 art/scripts/<game>.lua     generate each game's .aseprite files
 art/generate.sh            re-create the .aseprite files from the scripts (overwrites hand edits)
@@ -91,4 +95,4 @@ shared/assets.js           loadAtlas(name) → atlas.draw(ctx, 'memory-icons/hea
 
 **Adding sprites to a script:** describe the shape as a mask (`#`, `%`, `+` = shaded materials mapped to colour ramps, any palette letter = that exact colour, `.` = empty) and call `lib.shade(...)`; the outline and lighting are added automatically, so sprites stay consistent.
 
-Sizes: Memory Flip icons 16×16 on 30×38 cards, sparkle 9×9 (4 frames, 80 ms). Games draw on a 144 px wide canvas scaled up with `image-rendering: pixelated`.
+Sizes: Memory Flip icons 16×16 on 30×38 cards, sparkle 9×9 (4 frames, 80 ms). Hive Mind bees 12×10 (2-frame wings; player yellow, rival lavender), hives 22×20, flowers and honey drop 7×9, grass tile 16×16. Games draw on a 144 px wide canvas scaled up with `image-rendering: pixelated`.

@@ -96,6 +96,12 @@ export const SOUND_LIBRARY = {
   'combo-4': (ctx, out, t) => arpeggio(ctx, out, t, comboFrequencies(4)),
 
   miss: (ctx, out, t) => tone(ctx, out, t, { from: 392, to: 98, duration: 0.3, volume: 0.25 }),
+
+  buzz: (ctx, out, t) => tone(ctx, out, t, { type: 'sawtooth', from: 190, to: 260, duration: 0.12, volume: 0.16 }),
+
+  nectar: (ctx, out, t) => arpeggio(ctx, out, t, [783.99, 1046.5], { step: 0.045, type: 'triangle', volume: 0.35 }),
+
+  empty: (ctx, out, t) => tone(ctx, out, t, { type: 'triangle', from: 300, to: 220, duration: 0.08, volume: 0.25 }),
 };
 
 // ---------- mute setting (shared by all games) ----------

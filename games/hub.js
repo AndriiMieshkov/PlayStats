@@ -6,6 +6,7 @@ import { escapeHtml, mountAccount, mountServerStatus } from './shared/ui.js';
 const PLAYABLE = {
   'stack-tower': { name: 'Stack Tower', description: 'Tap at the right moment to stack blocks as high as you can.' },
   'memory-flip': { name: 'Memory Flip', description: 'Flip cards and match all the pairs as fast as possible.' },
+  'hive-mind': { name: 'Hive Mind', description: 'Out-forage a rival hive that thinks with the Bees Algorithm.' },
 };
 
 const list = document.getElementById('games');

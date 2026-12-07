@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+import { SOUNDS as HIVE_MIND } from '../hive-mind/logic.js';
 import { SOUNDS as MEMORY_FLIP } from '../memory-flip/logic.js';
 import { SOUNDS as STACK_TOWER, dropSound } from '../stack-tower/logic.js';
 import { SOUND_LIBRARY, comboFrequencies } from './sound.js';
 
 describe('game sounds', () => {
   it('every sound a game uses is defined in the synth library', () => {
-    for (const name of [...MEMORY_FLIP, ...STACK_TOWER]) {
+    for (const name of [...MEMORY_FLIP, ...STACK_TOWER, ...HIVE_MIND]) {
       assert.equal(typeof SOUND_LIBRARY[name], 'function', `missing sound ${name}`);
     }
   });
