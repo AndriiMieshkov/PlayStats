@@ -16,3 +16,8 @@ export_sheet() { # name sources...
 
 export_sheet memory-flip memory-icons.aseprite memory-cards.aseprite sparkle.aseprite
 export_sheet hive-mind hive-bees.aseprite hive-hives.aseprite hive-flowers.aseprite hive-grass.aseprite
+
+# Favicon: 32 px for browser tabs, 192 px for phone home screens (nearest-neighbour scaling keeps it crisp)
+"$ASEPRITE" --batch favicon.aseprite --scale 2 --save-as ../favicon.png
+"$ASEPRITE" --batch favicon.aseprite --scale 12 --save-as ../apple-touch-icon.png
+echo "exported favicon.png, apple-touch-icon.png"

@@ -1,9 +1,7 @@
 // Memory Flip: find the 8 pairs on a 4×4 board. Scoring and dealing live in logic.js.
-import { startSession } from '../shared/playstats-sdk.js';
 import { loadAtlas } from '../shared/assets.js';
-import { setupPixelCanvas, toCanvasPoint } from '../shared/pixel.js';
-import { createSoundPlayer } from '../shared/sound.js';
-import { describeResult, mountAccount, mountLeaderboard, mountServerStatus, mountSoundToggle } from '../shared/ui.js';
+import { createGamePage } from '../shared/game-page.js';
+import { createOffscreen, setupPixelCanvas, toCanvasPoint } from '../shared/pixel.js';
 import { ICONS, SOUNDS, createDeck, scoreFor } from './logic.js';
 
 const GAME = 'memory-flip';
@@ -22,12 +20,8 @@ const PAIRS = ICONS.length;
 
 const canvas = document.getElementById('game');
 const ctx = setupPixelCanvas(canvas, W, H);
-const el = (id) => document.getElementById(id);
-const leaderboard = mountLeaderboard(el('leaderboard'), GAME);
-mountAccount(el('account'));
-mountServerStatus(el('server-status'));
-mountSoundToggle(el('sound'));
-const sfx = createSoundPlayer(SOUNDS);
+const page = createGamePage(GAME, { sounds: SOUNDS });
+const { el, sfx } = page;
 // Result sounds wait for the flip to finish turning, so the two don't blur together
 const RESULT_SOUND_DELAY_MS = 160;
 
@@ -44,11 +38,7 @@ const matchedFaces = {};
 
 /** Pre-renders each card face (frame + icon) once, so a flip is a single drawImage. */
 function composeCard(frameName, icon) {
-  const card = document.createElement('canvas');
-  card.width = CARD_W;
-  card.height = CARD_H;
-  const c = card.getContext('2d');
-  c.imageSmoothingEnabled = false;
+  const { canvas: card, ctx: c } = createOffscreen(CARD_W, CARD_H);
   atlas.draw(c, frameName, 0, 0);
   if (icon) atlas.draw(c, `memory-icons/${icon}-0`, (CARD_W - ICON_SIZE) / 2, (CARD_H - ICON_SIZE) / 2);
   return card;
@@ -114,7 +104,7 @@ function pick(index) {
   if (startedAt === null) {
     // The clock and the analytics session start on the first flip
     startedAt = performance.now();
-    session = startSession(GAME);
+    session = page.startSession();
   }
   card.faceUp = true;
   sfx.play('flip');
@@ -148,27 +138,18 @@ function start() {
   sfx.play('button');
   deal();
   state = 'playing';
-  el('overlay').hidden = true;
+  page.hideOverlay();
 }
 
-async function gameOver() {
+function gameOver() {
   state = 'over';
-  const finalScore = scoreFor(elapsedSeconds(), misses);
-  const seconds = elapsedSeconds().toFixed(1);
   updateHud();
-  el('overlay-title').textContent = 'All pairs found!';
-  el('overlay-text').textContent = `${seconds}s, ${misses} misses`;
-  el('overlay-score').hidden = false;
-  el('overlay-score').textContent = finalScore;
-  el('overlay-result').textContent = 'Saving…';
-  el('play').textContent = 'Play again';
-  el('play').disabled = true;
-  setTimeout(() => { el('overlay').hidden = false; }, 700);
-
-  const result = await session.finish(finalScore);
-  el('overlay-result').textContent = describeResult(result);
-  el('play').disabled = false;
-  if (result.saved) leaderboard.refresh();
+  page.finish({
+    score: scoreFor(elapsedSeconds(), misses),
+    title: 'All pairs found!',
+    text: `${elapsedSeconds().toFixed(1)}s, ${misses} misses`,
+    delayMs: 700, // let the last pair finish flipping
+  });
 }
 
 canvas.addEventListener('pointerdown', (event) => {
@@ -176,9 +157,6 @@ canvas.addEventListener('pointerdown', (event) => {
   pick(cardAt(toCanvasPoint(canvas, event)));
 });
 el('play').addEventListener('click', start);
-window.addEventListener('pagehide', () => {
-  if (session?.active) session.quit();
-});
 
 // ---------- draw ----------
 
@@ -234,7 +212,4 @@ loadArt()
     state = 'ready';
     requestAnimationFrame(loop);
   })
-  .catch(() => {
-    el('overlay-text').textContent = 'Could not load the game art. Please reload the page.';
-    el('play').hidden = true;
-  });
+  .catch(() => page.showError('Could not load the game art. Please reload the page.'));

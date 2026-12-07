@@ -71,3 +71,10 @@ describe('hive-mind sprite sheet', () => {
   });
 });
 
+describe('favicon', () => {
+  it('exists at tab and home-screen sizes', () => {
+    assert.deepEqual(pngSize(new URL('../favicon.png', import.meta.url)), { w: 32, h: 32 });
+    assert.deepEqual(pngSize(new URL('../apple-touch-icon.png', import.meta.url)), { w: 192, h: 192 });
+  });
+});
+

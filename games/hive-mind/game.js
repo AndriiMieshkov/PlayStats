@@ -1,10 +1,8 @@
 // Hive Mind: 7 days, 5 bees a day. Tap the meadow to send your bees; then the rival hive, run by the Bees
 // Algorithm, sends its own. Both harvest the same meadow, so patches run dry. Rules and the algorithm: logic.js.
-import { startSession } from '../shared/playstats-sdk.js';
 import { loadAtlas } from '../shared/assets.js';
-import { setupPixelCanvas, toCanvasPoint } from '../shared/pixel.js';
-import { createSoundPlayer } from '../shared/sound.js';
-import { describeResult, mountAccount, mountLeaderboard, mountServerStatus, mountSoundToggle } from '../shared/ui.js';
+import { createGamePage } from '../shared/game-page.js';
+import { createOffscreen, setupPixelCanvas, toCanvasPoint } from '../shared/pixel.js';
 import {
   BEES_PER_DAY, DAYS, FIELD, HEIGHT, HIVES, REVEAL_RADIUS, SOUNDS, WIDTH, createBeesAlgorithm, createMeadow,
   createRng, harvest, scoreFor,
@@ -19,12 +17,8 @@ const FLOWER_TYPES = ['daisy', 'tulip', 'bluebell'];
 
 const canvas = document.getElementById('game');
 const ctx = setupPixelCanvas(canvas, WIDTH, HEIGHT);
-const el = (id) => document.getElementById(id);
-const leaderboard = mountLeaderboard(el('leaderboard'), GAME);
-mountAccount(el('account'));
-mountServerStatus(el('server-status'));
-mountSoundToggle(el('sound'));
-const sfx = createSoundPlayer(SOUNDS);
+const page = createGamePage(GAME, { sounds: SOUNDS });
+const { el, sfx } = page;
 
 let atlas;
 let background;   // pre-rendered grass
@@ -162,31 +156,22 @@ function endDay() {
 function start() {
   sfx.play('button');
   newGame();
-  session = startSession(GAME);
+  session = page.startSession();
   state = 'player';
   setStatus(`Day 1: tap the meadow to send your ${BEES_PER_DAY} bees.`);
-  el('overlay').hidden = true;
-  el('play').blur();
+  page.hideOverlay();
 }
 
-async function gameOver() {
+function gameOver() {
   state = 'over';
+  setStatus('');
   const you = scoreFor(totals.player);
   const them = scoreFor(totals.rival);
-  setStatus('');
-  el('overlay-title').textContent = you > them ? 'Your hive wins!' : you === them ? 'A tie!' : 'The rival hive wins';
-  el('overlay-text').textContent = `You ${you} · Rival ${them} nectar`;
-  el('overlay-score').hidden = false;
-  el('overlay-score').textContent = you;
-  el('overlay-result').textContent = 'Saving…';
-  el('play').textContent = 'Play again';
-  el('play').disabled = true;
-  el('overlay').hidden = false;
-
-  const result = await session.finish(you);
-  el('overlay-result').textContent = describeResult(result);
-  el('play').disabled = false;
-  if (result.saved) leaderboard.refresh();
+  page.finish({
+    score: you,
+    title: you > them ? 'Your hive wins!' : you === them ? 'A tie!' : 'The rival hive wins',
+    text: `You ${you} · Rival ${them} nectar`,
+  });
 }
 
 canvas.addEventListener('pointerdown', (event) => {
@@ -205,23 +190,11 @@ el('mind').addEventListener('click', () => {
   el('mind').textContent = showMind ? "Hide the rival's mind" : "Show the rival's mind";
   el('mind').setAttribute('aria-pressed', String(showMind));
 });
-window.addEventListener('pagehide', () => {
-  if (session?.active) session.quit();
-});
 
 // ---------- drawing ----------
 
-function offscreen(width, height) {
-  const c = document.createElement('canvas');
-  c.width = width;
-  c.height = height;
-  const context = c.getContext('2d');
-  context.imageSmoothingEnabled = false;
-  return { canvas: c, ctx: context };
-}
-
 function buildBackground() {
-  const { canvas: c, ctx: g } = offscreen(WIDTH, HEIGHT);
+  const { canvas: c, ctx: g } = createOffscreen(WIDTH, HEIGHT);
   for (let y = 0; y < HEIGHT; y += 16) {
     for (let x = 0; x < WIDTH; x += 16) atlas.draw(g, 'hive-grass/grass-0', x, y);
   }
@@ -235,7 +208,7 @@ function buildBackground() {
 
 /** Dithered dark fog over the meadow; reveal() cuts crisp pixel circles out of it. */
 function resetFog() {
-  fog = offscreen(WIDTH, HEIGHT);
+  fog = createOffscreen(WIDTH, HEIGHT);
   fog.ctx.fillStyle = 'rgba(20, 16, 31, 0.86)';
   fog.ctx.fillRect(0, 0, WIDTH, FIELD.bottom + 6);
   fog.ctx.fillStyle = 'rgba(59, 45, 87, 0.9)';
@@ -326,7 +299,4 @@ loadAtlas(GAME)
     state = 'ready';
     requestAnimationFrame(loop);
   })
-  .catch(() => {
-    el('overlay-text').textContent = 'Could not load the game art. Please reload the page.';
-    el('play').hidden = true;
-  });
+  .catch(() => page.showError('Could not load the game art. Please reload the page.'));

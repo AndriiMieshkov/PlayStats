@@ -1,9 +1,7 @@
 // Stack Tower: drop sliding blocks onto the tower. Overhangs are cut off; perfect drops keep the width
 // and every 3rd perfect in a row grows it back. Score = blocks placed. Rules live in logic.js.
-import { startSession } from '../shared/playstats-sdk.js';
+import { createGamePage } from '../shared/game-page.js';
 import { setupPixelCanvas } from '../shared/pixel.js';
-import { createSoundPlayer } from '../shared/sound.js';
-import { describeResult, mountAccount, mountLeaderboard, mountServerStatus, mountSoundToggle } from '../shared/ui.js';
 import { SOUNDS, dropBlock, dropSound, speedFor } from './logic.js';
 
 const GAME = 'stack-tower';
@@ -18,12 +16,8 @@ const GRAVITY = 420;          // px/s² for falling offcuts
 
 const canvas = document.getElementById('game');
 const ctx = setupPixelCanvas(canvas, W, H);
-const el = (id) => document.getElementById(id);
-const leaderboard = mountLeaderboard(el('leaderboard'), GAME);
-mountAccount(el('account'));
-mountServerStatus(el('server-status'));
-mountSoundToggle(el('sound'));
-const sfx = createSoundPlayer(SOUNDS);
+const page = createGamePage(GAME, { sounds: SOUNDS });
+const { el, sfx } = page;
 
 let state;   // 'ready' | 'playing' | 'over'
 let tower;   // placed blocks, bottom first: { x, w, hue }
@@ -105,30 +99,19 @@ function start() {
   sfx.play('button');
   reset();
   state = 'playing';
-  session = startSession(GAME);
-  el('overlay').hidden = true;
-  el('play').blur(); // so Space drops blocks instead of pressing the hidden button
+  session = page.startSession();
+  page.hideOverlay();
 }
 
-async function gameOver() {
+function gameOver() {
   state = 'over';
-  const finalScore = score();
-  el('overlay-title').textContent = 'Game over';
-  el('overlay-text').textContent = 'Your tower reached';
-  el('overlay-score').hidden = false;
-  el('overlay-score').textContent = finalScore;
-  el('overlay-result').textContent = 'Saving…';
-  el('play').textContent = 'Play again';
-  el('play').disabled = true;
-  setTimeout(() => {
-    el('overlay').hidden = false;
-    overlayShownAt = performance.now();
-  }, 600);
-
-  const result = await session.finish(finalScore);
-  el('overlay-result').textContent = describeResult(result);
-  el('play').disabled = false;
-  if (result.saved) leaderboard.refresh();
+  page.finish({
+    score: score(),
+    title: 'Game over',
+    text: 'Your tower reached',
+    delayMs: 600, // let the last block fall first
+    onShown: () => { overlayShownAt = performance.now(); },
+  });
 }
 
 function onAction() {
@@ -155,10 +138,6 @@ document.addEventListener('keydown', (event) => {
   }
 });
 el('play').addEventListener('click', start);
-// Leaving mid-game counts as a drop-off
-window.addEventListener('pagehide', () => {
-  if (session?.active) session.quit();
-});
 
 // ---------- update & draw ----------
 

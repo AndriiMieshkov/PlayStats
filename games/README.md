@@ -27,7 +27,8 @@ config.js                 API base URL
 index.html                game hub
 shared/playstats-sdk.js   auth, play sessions (events + score submission), leaderboards
 shared/ui.js              login box, leaderboard panel, "waking the server" banner
-shared/pixel.js           low-res canvas helpers
+shared/pixel.js           low-res canvas + offscreen canvas helpers
+shared/game-page.js       page plumbing every game shares: account, leaderboard, sound toggle, session, result overlay
 shared/assets.js          sprite-sheet loader (Aseprite exports)
 shared/sound.js           synthesised 8-bit interaction sounds + shared mute setting
 assets/, art/             sprite sheets and their Aseprite sources (see Art below)
@@ -39,13 +40,13 @@ hub.js                    game hub page script
 ## Adding a game
 
 1. Add it to the database with a Flyway migration (slug, name, plausibility limits).
-2. Create `<slug>/index.html` and `game.js`, then call the SDK:
+2. Create `<slug>/index.html` (copy an existing page: it needs the overlay, `#sound`, `#account`, `#leaderboard`) and `game.js`:
 
    ```js
-   const session = startSession('<slug>');   // when play starts
-   session.progress(level);                  // optional, drives the drop-off funnel
-   const result = await session.finish(score);
-   window.addEventListener('pagehide', () => session.active && session.quit());
+   const page = createGamePage('<slug>', { sounds: SOUNDS });
+   const session = page.startSession();          // when play starts
+   session.progress(level);                      // optional, drives the drop-off funnel
+   page.finish({ score, title: 'Game over', text: '…' });  // overlay + saves the score
    ```
 
 3. Add it to `PLAYABLE` in `hub.js`.
@@ -82,12 +83,13 @@ Sprites are made in [Aseprite](https://www.aseprite.org) and exported to sprite 
 
 ```
 art/palette.gpl            32-colour palette shared by all games (load it in Aseprite: Palette > Load)
-art/*.aseprite             editable sources (memory-*, sparkle, hive-*)
+art/*.aseprite             editable sources (memory-*, sparkle, hive-*, favicon)
 art/scripts/lib.lua        mask-to-pixel-art helpers: 1px outline + 3-tone shading lit from the top-left
 art/scripts/<game>.lua     generate each game's .aseprite files
 art/generate.sh            re-create the .aseprite files from the scripts (overwrites hand edits)
 art/export.sh              export .aseprite files to assets/<game>.png + .json
 assets/<game>.png + .json  what the browser loads (frames named "<file>/<tag>-<frame>")
+favicon.png, apple-touch-icon.png   site icon (32 px / 192 px), exported from art/favicon.aseprite
 shared/assets.js           loadAtlas(name) → atlas.draw(ctx, 'memory-icons/heart-0', x, y)
 ```
 

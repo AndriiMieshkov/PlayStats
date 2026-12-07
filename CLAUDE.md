@@ -12,6 +12,7 @@ PlayStats is a portfolio full-stack app: a Spring Boot backend, a React dashboar
 - Commit only when asked. Before committing, check that `.env` and `docs/private/` are not staged.
 - Never commit secrets. Real values live in `.env` (gitignored); keep `.env.example` in sync with placeholder values whenever a new variable is added.
 - After finishing a step, update `docs/PLAN.md` and the README API table.
+- Before every push (and when asked for QA or a cleanup): follow the `qa-before-push` skill (`.claude/skills/qa-before-push/SKILL.md`): `scripts/qa.sh` for all automated checks, then review the diff for duplication/dead code/docs drift, a security pass, and a browser check of changed UI. The push script runs `scripts/qa.sh` itself and refuses to push on failure.
 
 ## Layout
 
@@ -20,7 +21,7 @@ PlayStats is a portfolio full-stack app: a Spring Boot backend, a React dashboar
 - `games/`: static HTML5 pixel games (Stack Tower, Memory Flip, Hive Mind; no build step, ES modules) + `shared/playstats-sdk.js`; see `games/README.md`. Hive Mind's rival is the Bees Algorithm in `hive-mind/logic.js` (seeded RNG; keep its tests deterministic)
 - `games/art/`: Aseprite sources + Lua generator scripts; `art/export.sh` writes the sprite sheets in `games/assets/` (committed, loaded via `shared/assets.js`). Aseprite CLI: `/Applications/Aseprite.app/Contents/MacOS/aseprite`
 - `docs/`: public docs (`DEPLOY.md`, `demo-data.sql`, screenshots); `docs/private/` is gitignored
-- `scripts/`: `security-smoke-test.sh` (fake/abusive requests against any API)
+- `scripts/`: `qa.sh` (all automated pre-push checks), `security-smoke-test.sh` (fake/abusive requests against any API)
 - `docker-compose.yml`: local Postgres, reads `.env`
 
 Backend packages (`backend/src/main/java/com/playstats/`), one per feature:
@@ -57,7 +58,11 @@ CI: `.github/workflows/` has one workflow per app (`backend.yml`, `dashboard.yml
 | Dashboard | https://playstats-dashboard.vercel.app (Vercel, root `dashboard`, env `VITE_API_URL`) |
 | Database | Neon project `icy-frost-14776837`, branch `production`, Postgres 18 |
 
-Render env: `DATABASE_URL_UNPOOLED` (Neon direct URL), `JWT_SECRET` (generated), `CORS_ALLOWED_ORIGINS` (both Vercel origins), `CLIENT_IP_HEADER=CF-Connecting-IP` (Render sits behind Cloudflare; without it all visitors share per-IP limits). Pushing to `main` redeploys everything (Render only after CI passes). Verify with `scripts/security-smoke-test.sh https://playstats-api.onrender.com https://playstats-games-one.vercel.app`. Never print secrets from `.env` or `docs/private/`.
+Render env: `DATABASE_URL_UNPOOLED` (Neon direct URL), `JWT_SECRET` (generated), `CORS_ALLOWED_ORIGINS` (both Vercel origins), `CLIENT_IP_HEADER=CF-Connecting-IP` (Render sits behind Cloudflare; without it all visitors share per-IP limits). Pushing to `main` redeploys everything (Render only after CI passes). Verify with `scripts/security-smoke-test.sh https://playstats-api.onrender.com https://playstats-games-one.vercel.app`.
+
+Never print secrets from `.env` or `docs/private/`.
+
+QA: `scripts/qa.sh` (everything; `--quick` skips the backend suite).
 
 ## Conventions
 

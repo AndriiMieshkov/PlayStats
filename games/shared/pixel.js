@@ -2,6 +2,16 @@
 // `image-rendering: pixelated`, so every drawn pixel becomes a crisp square.
 // Sprites come from Aseprite sheets (see assets.js and games/art).
 
+/** An offscreen canvas for pre-rendering sprites/layers, with smoothing off so pixels stay crisp. */
+export function createOffscreen(width, height) {
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d');
+  ctx.imageSmoothingEnabled = false;
+  return { canvas, ctx };
+}
+
 /** Sets up a low-resolution canvas and returns its 2D context. */
 export function setupPixelCanvas(canvas, width, height) {
   canvas.width = width;

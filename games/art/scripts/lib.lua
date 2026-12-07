@@ -196,12 +196,6 @@ function lib.shade(image, rows, materials, width, height, position)
   end
 end
 
--- Directory of this script, so scripts can load siblings and write next to the art folder.
-function lib.dir()
-  local source = debug.getinfo(1, "S").source:gsub("^@", "")
-  return source:match("(.*)[/\\]") or "."
-end
-
 -- Same as shade, with the mask's top-left pixel at (x, y).
 function lib.shadeAt(image, rows, materials, x, y)
   lib.shade(image, rows, materials, image.width, image.height, { x = x, y = y })
