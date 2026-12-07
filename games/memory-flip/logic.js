@@ -2,6 +2,12 @@
 
 export const MIN_SCORE = 200;
 
+/** Card icons; each is a frame "memory-icons/<name>-0" in assets/memory-flip.png (games/art). */
+export const ICONS = ['heart', 'star', 'gem', 'key', 'potion', 'coin', 'mushroom', 'shield'];
+
+/** Interaction sounds (synthesised, see shared/sound.js). */
+export const SOUNDS = ['button', 'flip', 'match', 'mismatch'];
+
 /**
  * Score for a finished board. Must stay within the server limits for memory-flip
  * (max 5000, ≥ 8 s, ≤ 600 points/s; see the V5 migration).

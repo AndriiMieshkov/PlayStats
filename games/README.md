@@ -24,8 +24,10 @@ config.js                 API base URL
 index.html                game hub
 shared/playstats-sdk.js   auth, play sessions (events + score submission), leaderboards
 shared/ui.js              login box, leaderboard panel, "waking the server" banner
-shared/pixel.js           low-res canvas + text-grid sprite helpers
-shared/sprites.js         Memory Flip card icons (10×10)
+shared/pixel.js           low-res canvas helpers
+shared/assets.js          sprite-sheet loader (Aseprite exports)
+shared/sound.js           synthesised 8-bit interaction sounds + shared mute setting
+assets/, art/             sprite sheets and their Aseprite sources (see Art below)
 shared/style.css          retro theme (Press Start 2P font)
 <game>/index.html, game.js, logic.js (+ logic.test.js)
 hub.js                    game hub page script
@@ -51,9 +53,42 @@ Scores are tied to the session: `startSession` sends the `start` event, and `fin
 
 Put game rules in a separate `logic.js` (no DOM) with a `logic.test.js` next to it.
 
-## Art
+## Sound
 
-Everything is drawn in code at a low resolution (144 px wide) and scaled up with `image-rendering: pixelated`.
+Short 8-bit interaction sounds only (no music), **synthesised in code** with the Web Audio API — no audio files to download or license:
 
-- **Card icons** are text grids in `shared/sprites.js`. Each character is one pixel, and the colors are the keys of `PALETTE` in `pixel.js`.
-- **To use Aseprite art instead:** export a PNG at 1× scale, load it with `new Image()`, and draw it with `ctx.drawImage` where the game currently draws `makeSprite(...)` output. Card faces are 30×38 px with a 20×20 icon area. Stack Tower blocks are 8 px tall.
+```js
+const sfx = createSoundPlayer(SOUNDS);   // SOUNDS declared in the game's logic.js
+sfx.play('flip');
+```
+
+- `shared/sound.js` builds each sound from square/triangle oscillators with pitch slides and filtered noise bursts (`SOUND_LIBRARY`).
+- The audio context starts on the first tap or key press (browser autoplay rules).
+- A **Sound: on/off** button in each game's header mutes all games (remembered per browser).
+- `shared/sound.test.js` checks every sound a game declares exists and that combo chimes rise.
+
+| Game | Interaction → sound |
+|------|---------------------|
+| Memory Flip | flip → `flip` (noise swish + tick), pair → `match` (rising chirp), wrong pair → `mismatch` (low buzz), Play → `button` |
+| Stack Tower | drop → `place` (thud), perfect drops in a row → `combo-1`…`combo-4` (arpeggio, a minor third higher each time), missed block → `miss` (falling whoop), Play → `button` |
+
+## Art (Aseprite)
+
+Sprites are made in [Aseprite](https://www.aseprite.org) and exported to sprite sheets the games load at runtime.
+
+```
+art/palette.gpl            32-colour palette shared by all games (load it in Aseprite: Palette > Load)
+art/*.aseprite             editable sources (memory-icons, memory-cards, sparkle)
+art/scripts/lib.lua        mask-to-pixel-art helpers: 1px outline + 3-tone shading lit from the top-left
+art/scripts/<game>.lua     generate each game's .aseprite files
+art/generate.sh            re-create the .aseprite files from the scripts (overwrites hand edits)
+art/export.sh              export .aseprite files to assets/<game>.png + .json
+assets/<game>.png + .json  what the browser loads (frames named "<file>/<tag>-<frame>")
+shared/assets.js           loadAtlas(name) → atlas.draw(ctx, 'memory-icons/heart-0', x, y)
+```
+
+**Editing art:** open a file in `art/`, draw (keep each frame's tag name), save, then run `art/export.sh` and reload the game. The exported sheets are committed, so CI and Vercel never need Aseprite. `shared/assets.test.js` checks every frame a game uses exists with the right size.
+
+**Adding sprites to a script:** describe the shape as a mask (`#`, `%`, `+` = shaded materials mapped to colour ramps, any palette letter = that exact colour, `.` = empty) and call `lib.shade(...)`; the outline and lighting are added automatically, so sprites stay consistent.
+
+Sizes: Memory Flip icons 16×16 on 30×38 cards, sparkle 9×9 (4 frames, 80 ms). Games draw on a 144 px wide canvas scaled up with `image-rendering: pixelated`.

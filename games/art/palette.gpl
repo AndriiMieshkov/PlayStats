@@ -1,0 +1,36 @@
+GIMP Palette
+Name: PlayStats
+Columns: 8
+#
+ 26  20  35	outline
+ 59  45  87	shadow
+255 255 255	white
+255 246 224	cream
+232 220 196	cream shade
+201 184 150	cream dark
+168 181 196	light grey
+ 95 107 122	dark grey
+255 123 123	light red
+232  67  79	red
+160  35  54	dark red
+255 179  92	light orange
+245 134  46	orange
+255 240 122	light yellow
+255 210  63	yellow
+208 138  31	gold
+168 242 154	light green
+ 90 211 106	green
+ 47 138  69	dark green
+179 244 255	light cyan
+ 95 216 240	cyan
+ 42 156 191	teal
+107 151 255	light blue
+ 58  95 214	blue
+ 35  58 143	dark blue
+217 163 255	light purple
+176 101 232	purple
+108  51 168	dark purple
+ 74  34 117	deep purple
+200 138  90	light brown
+154  91  52	brown
+ 94  52  32	dark brown

@@ -18,6 +18,7 @@ PlayStats is a portfolio full-stack app: a Spring Boot backend, a React dashboar
 - `backend/`: Spring Boot 4, Java 21 (Gradle toolchain), Gradle Kotlin DSL, PostgreSQL 18 (same as Neon) + Flyway
 - `dashboard/`: React 19 + Vite + TypeScript, Recharts, Vitest; reads `VITE_*` from the root `.env` (`envDir: '..'`)
 - `games/`: static HTML5 pixel games (no build step, ES modules) + `shared/playstats-sdk.js`; see `games/README.md`
+- `games/art/`: Aseprite sources + Lua generator scripts; `art/export.sh` writes the sprite sheets in `games/assets/` (committed, loaded via `shared/assets.js`). Aseprite CLI: `/Applications/Aseprite.app/Contents/MacOS/aseprite`
 - `docs/`: public docs (`DEPLOY.md`, `demo-data.sql`, screenshots); `docs/private/` is gitignored
 - `scripts/`: `security-smoke-test.sh` (fake/abusive requests against any API)
 - `docker-compose.yml`: local Postgres, reads `.env`
@@ -74,3 +75,5 @@ Render env: `DATABASE_URL_UNPOOLED` (Neon direct URL), `JWT_SECRET` (generated),
 - Dashboard charts follow the dataviz rules: chart colors live in `dashboard/src/theme.ts` (validated light + dark palettes), text never uses series colors, a legend for 2+ series, and a table view for chart data.
 - Security: never trust the client. Player identity comes only from the JWT `sub`; scores need a `sessionId` whose `start` event the server recorded, and the server measures the duration. Per-IP limits live in `common/RequestGuardFilter` (all `/api`) plus endpoint limiters (`FixedWindowRateLimiter`); `common/ClientIpFilter` supplies the visitor IP behind proxies (`CLIENT_IP_HEADER`). Rate-limit tests call `RateLimitWindow.awaitFreshWindow()` first. New abuse cases get a test in `config/FakeRequestsTest`.
 - Front ends: no inline `<script>` or `style=""` in HTML (keeps a strict CSP possible); escape any API text before `innerHTML`.
+- Game sound: interaction sounds only (no music), synthesised in `games/shared/sound.js` (`SOUND_LIBRARY`: oscillators + noise, no audio files), declared per game as `SOUNDS` in `logic.js`; respects the shared mute. Don't add sounds or other assets from the user's client work (PlayToMax playables): they belong to clients.
+- Game art: every sprite uses `games/art/palette.gpl`; new sprites go in `art/scripts/<game>.lua` as masks shaded by `lib.shade` (consistent outline + lighting). After changing art run `art/export.sh` and keep `shared/assets.test.js` in sync with the frames a game uses. `generate.sh` overwrites hand edits in `.aseprite` files.

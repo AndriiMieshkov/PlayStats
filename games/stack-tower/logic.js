@@ -4,6 +4,14 @@ export const PERFECT_TOLERANCE = 2; // px of misalignment that still counts as p
 export const COMBO_FOR_GROWTH = 3;  // every 3rd perfect drop in a row widens the block
 export const GROWTH = 4;            // px added on growth
 
+/** Interaction sounds (synthesised, see shared/sound.js). combo-N plays for the Nth perfect drop in a row. */
+export const SOUNDS = ['button', 'place', 'combo-1', 'combo-2', 'combo-3', 'combo-4', 'miss'];
+
+/** Sound for a successful drop: a rising chime for consecutive perfects, a thud otherwise. */
+export function dropSound(perfect, combo) {
+  return perfect ? `combo-${Math.min(Math.max(combo, 1), 4)}` : 'place';
+}
+
 /** Horizontal speed of the sliding block (px/s) for the current score. */
 export function speedFor(score) {
   return Math.min(45 + score * 3, 130);

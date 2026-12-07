@@ -1,0 +1,50 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { describe, it } from 'node:test';
+import { ICONS } from '../memory-flip/logic.js';
+import { indexFrames } from './assets.js';
+
+const ASSETS = new URL('../assets/', import.meta.url);
+
+/** Width and height from a PNG's IHDR chunk. */
+function pngSize(url) {
+  const bytes = readFileSync(url);
+  assert.equal(bytes.toString('ascii', 1, 4), 'PNG', 'not a PNG');
+  return { w: bytes.readUInt32BE(16), h: bytes.readUInt32BE(20) };
+}
+
+function loadSheet(name) {
+  const data = JSON.parse(readFileSync(new URL(`${name}.json`, ASSETS), 'utf8'));
+  return { data, frames: indexFrames(data), png: pngSize(new URL(`${name}.png`, ASSETS)) };
+}
+
+describe('memory-flip sprite sheet', () => {
+  const { data, frames, png } = loadSheet('memory-flip');
+
+  it('matches its PNG and keeps every frame inside it', () => {
+    assert.deepEqual(png, { w: data.meta.size.w, h: data.meta.size.h });
+    for (const [name, f] of frames) {
+      assert.ok(f.x >= 0 && f.y >= 0 && f.x + f.w <= png.w && f.y + f.h <= png.h, `${name} outside the sheet`);
+    }
+  });
+
+  it('has a 16×16 icon for every card in the game', () => {
+    for (const icon of ICONS) {
+      const f = frames.get(`memory-icons/${icon}-0`);
+      assert.ok(f, `missing icon ${icon}`);
+      assert.deepEqual([f.w, f.h], [16, 16], icon);
+    }
+  });
+
+  it('has the 30×38 card faces and back', () => {
+    for (const card of ['face', 'matched', 'back']) {
+      const f = frames.get(`memory-cards/${card}-0`);
+      assert.ok(f, `missing card ${card}`);
+      assert.deepEqual([f.w, f.h], [30, 38], card);
+    }
+  });
+
+  it('has a 4-frame sparkle animation', () => {
+    for (let i = 0; i < 4; i++) assert.ok(frames.has(`sparkle/sparkle-${i}`), `sparkle frame ${i}`);
+  });
+});

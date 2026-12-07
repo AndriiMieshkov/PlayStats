@@ -1,9 +1,10 @@
 // Memory Flip: find the 8 pairs on a 4×4 board. Scoring and dealing live in logic.js.
 import { startSession } from '../shared/playstats-sdk.js';
-import { PALETTE, makeSprite, setupPixelCanvas, toCanvasPoint } from '../shared/pixel.js';
-import { CARD_ICONS } from '../shared/sprites.js';
-import { describeResult, mountAccount, mountLeaderboard, mountServerStatus } from '../shared/ui.js';
-import { createDeck, scoreFor } from './logic.js';
+import { loadAtlas } from '../shared/assets.js';
+import { setupPixelCanvas, toCanvasPoint } from '../shared/pixel.js';
+import { createSoundPlayer } from '../shared/sound.js';
+import { describeResult, mountAccount, mountLeaderboard, mountServerStatus, mountSoundToggle } from '../shared/ui.js';
+import { ICONS, SOUNDS, createDeck, scoreFor } from './logic.js';
 
 const GAME = 'memory-flip';
 const W = 144;
@@ -17,7 +18,7 @@ const LEFT = (W - (COLS * CARD_W + (COLS - 1) * GAP)) / 2;
 const TOP = (H - (ROWS * CARD_H + (ROWS - 1) * GAP)) / 2;
 const FLIP_SPEED = 7;        // flip progress per second (≈140 ms per flip)
 const MISMATCH_DELAY_MS = 700;
-const PAIRS = Object.keys(CARD_ICONS).length;
+const PAIRS = ICONS.length;
 
 const canvas = document.getElementById('game');
 const ctx = setupPixelCanvas(canvas, W, H);
@@ -25,66 +26,47 @@ const el = (id) => document.getElementById(id);
 const leaderboard = mountLeaderboard(el('leaderboard'), GAME);
 mountAccount(el('account'));
 mountServerStatus(el('server-status'));
+mountSoundToggle(el('sound'));
+const sfx = createSoundPlayer(SOUNDS);
+// Result sounds wait for the flip to finish turning, so the two don't blur together
+const RESULT_SOUND_DELAY_MS = 160;
 
-// ---------- pre-rendered card images ----------
+// ---------- card images (from the Aseprite sprite sheet) ----------
 
-function cardCanvas(draw) {
+const ICON_SIZE = 16;
+const SPARKLE_FRAMES = 4;
+const SPARKLE_FRAME_MS = 80;
+
+let atlas;
+let cardBack;
+const faces = {};
+const matchedFaces = {};
+
+/** Pre-renders each card face (frame + icon) once, so a flip is a single drawImage. */
+function composeCard(frameName, icon) {
   const card = document.createElement('canvas');
   card.width = CARD_W;
   card.height = CARD_H;
   const c = card.getContext('2d');
   c.imageSmoothingEnabled = false;
-  draw(c);
+  atlas.draw(c, frameName, 0, 0);
+  if (icon) atlas.draw(c, `memory-icons/${icon}-0`, (CARD_W - ICON_SIZE) / 2, (CARD_H - ICON_SIZE) / 2);
   return card;
 }
 
-function frame(c, fill, edge, light, dark) {
-  c.fillStyle = edge;
-  c.fillRect(0, 0, CARD_W, CARD_H);
-  c.fillStyle = fill;
-  c.fillRect(1, 1, CARD_W - 2, CARD_H - 2);
-  c.fillStyle = light;
-  c.fillRect(1, 1, CARD_W - 2, 1);
-  c.fillRect(1, 1, 1, CARD_H - 2);
-  c.fillStyle = dark;
-  c.fillRect(1, CARD_H - 2, CARD_W - 2, 1);
-  c.fillRect(CARD_W - 2, 1, 1, CARD_H - 2);
-}
-
-const CARD_BACK = cardCanvas((c) => {
-  frame(c, PALETTE.P, PALETTE.k, PALETTE.p, '#4a2275');
-  // Diamond lattice
-  c.fillStyle = PALETTE.p;
-  for (let y = 4; y < CARD_H - 4; y += 6) {
-    for (let x = 4 + ((y / 6) % 2) * 3; x < CARD_W - 4; x += 6) {
-      c.fillRect(x, y, 1, 1);
-      c.fillRect(x - 1, y + 1, 3, 1);
-      c.fillRect(x, y + 2, 1, 1);
-    }
+async function loadArt() {
+  atlas = await loadAtlas(GAME);
+  cardBack = composeCard('memory-cards/back-0');
+  for (const icon of ICONS) {
+    faces[icon] = composeCard('memory-cards/face-0', icon);
+    matchedFaces[icon] = composeCard('memory-cards/matched-0', icon);
   }
-  c.fillStyle = PALETTE.y;
-  c.fillRect(CARD_W / 2 - 1, CARD_H / 2 - 1, 2, 2);
-});
-
-function cardFace(iconRows, matched) {
-  const icon = makeSprite(iconRows);
-  return cardCanvas((c) => {
-    frame(c, matched ? '#d9f5dc' : PALETTE.w, matched ? PALETTE.G : PALETTE.k, '#ffffff', PALETTE.s);
-    c.drawImage(icon, (CARD_W - 20) / 2, (CARD_H - 20) / 2, 20, 20); // 2× scale
-  });
-}
-
-const FACES = {};
-const MATCHED_FACES = {};
-for (const [name, rows] of Object.entries(CARD_ICONS)) {
-  FACES[name] = cardFace(rows, false);
-  MATCHED_FACES[name] = cardFace(rows, true);
 }
 
 // ---------- game state ----------
 
 let state;      // 'ready' | 'playing' | 'over'
-let cards;      // { icon, x, y, flip (0 back … 1 face), faceUp, matched }
+let cards;      // { icon, x, y, flip (0 back … 1 face), faceUp, matched, matchedAt }
 let picked;     // indexes of face-up unmatched cards (0–2)
 let busy;       // waiting to flip a mismatch back
 let pairs;
@@ -93,13 +75,14 @@ let startedAt;
 let session;
 
 function deal() {
-  cards = createDeck(Object.keys(CARD_ICONS)).map((icon, i) => ({
+  cards = createDeck(ICONS).map((icon, i) => ({
     icon,
     x: LEFT + (i % COLS) * (CARD_W + GAP),
     y: TOP + Math.floor(i / COLS) * (CARD_H + GAP),
     flip: 0,
     faceUp: false,
     matched: false,
+    matchedAt: 0,
   }));
   picked = [];
   busy = false;
@@ -134,6 +117,7 @@ function pick(index) {
     session = startSession(GAME);
   }
   card.faceUp = true;
+  sfx.play('flip');
   picked.push(index);
   if (picked.length < 2) return;
 
@@ -141,11 +125,14 @@ function pick(index) {
   picked = [];
   if (a.icon === b.icon) {
     a.matched = b.matched = true;
+    a.matchedAt = b.matchedAt = performance.now();
     pairs += 1;
     session.progress(pairs);
+    setTimeout(() => sfx.play('match'), RESULT_SOUND_DELAY_MS);
     if (pairs === PAIRS) gameOver();
   } else {
     misses += 1;
+    setTimeout(() => sfx.play('mismatch'), RESULT_SOUND_DELAY_MS);
     busy = true;
     setTimeout(() => {
       a.faceUp = b.faceUp = false;
@@ -158,6 +145,7 @@ function pick(index) {
 // ---------- game flow ----------
 
 function start() {
+  sfx.play('button');
   deal();
   state = 'playing';
   el('overlay').hidden = true;
@@ -194,13 +182,26 @@ window.addEventListener('pagehide', () => {
 
 // ---------- draw ----------
 
-function drawCard(card) {
+function drawCard(card, now) {
   // Flip by squashing horizontally: back shrinks to 0, then the face grows back
   const showFace = card.flip >= 0.5;
   const scale = Math.abs(card.flip * 2 - 1);
   const w = Math.max(1, Math.round(CARD_W * scale));
-  const image = showFace ? (card.matched ? MATCHED_FACES : FACES)[card.icon] : CARD_BACK;
-  ctx.drawImage(image, Math.round(card.x + (CARD_W - w) / 2), card.y, w, CARD_H);
+  const x = Math.round(card.x + (CARD_W - w) / 2);
+  ctx.fillStyle = 'rgba(8, 20, 14, 0.45)'; // drop shadow on the felt
+  ctx.fillRect(x + 1, card.y + 2, w, CARD_H - 1);
+  const image = showFace ? (card.matched ? matchedFaces : faces)[card.icon] : cardBack;
+  ctx.drawImage(image, x, card.y, w, CARD_H);
+  if (card.matched) drawSparkles(card, now);
+}
+
+/** Two twinkles at opposite corners right after a pair is matched (the second one a frame later). */
+function drawSparkles(card, now) {
+  const corners = [[card.x + CARD_W - 7, card.y - 2], [card.x - 2, card.y + CARD_H - 7]];
+  corners.forEach(([x, y], i) => {
+    const frame = Math.floor((now - card.matchedAt) / SPARKLE_FRAME_MS) - i;
+    if (frame >= 0 && frame < SPARKLE_FRAMES) atlas.draw(ctx, `sparkle/sparkle-${frame}`, x, y);
+  });
 }
 
 function drawTable() {
@@ -223,10 +224,17 @@ function loop(now) {
   }
   if (state === 'playing') updateHud();
   drawTable();
-  cards.forEach(drawCard);
+  cards.forEach((card) => drawCard(card, now));
   requestAnimationFrame(loop);
 }
 
-deal();
-state = 'ready';
-requestAnimationFrame(loop);
+loadArt()
+  .then(() => {
+    deal();
+    state = 'ready';
+    requestAnimationFrame(loop);
+  })
+  .catch(() => {
+    el('overlay-text').textContent = 'Could not load the game art. Please reload the page.';
+    el('play').hidden = true;
+  });

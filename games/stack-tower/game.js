@@ -2,8 +2,9 @@
 // and every 3rd perfect in a row grows it back. Score = blocks placed. Rules live in logic.js.
 import { startSession } from '../shared/playstats-sdk.js';
 import { setupPixelCanvas } from '../shared/pixel.js';
-import { describeResult, mountAccount, mountLeaderboard, mountServerStatus } from '../shared/ui.js';
-import { dropBlock, speedFor } from './logic.js';
+import { createSoundPlayer } from '../shared/sound.js';
+import { describeResult, mountAccount, mountLeaderboard, mountServerStatus, mountSoundToggle } from '../shared/ui.js';
+import { SOUNDS, dropBlock, dropSound, speedFor } from './logic.js';
 
 const GAME = 'stack-tower';
 const W = 144;
@@ -21,6 +22,8 @@ const el = (id) => document.getElementById(id);
 const leaderboard = mountLeaderboard(el('leaderboard'), GAME);
 mountAccount(el('account'));
 mountServerStatus(el('server-status'));
+mountSoundToggle(el('sound'));
+const sfx = createSoundPlayer(SOUNDS);
 
 let state;   // 'ready' | 'playing' | 'over'
 let tower;   // placed blocks, bottom first: { x, w, hue }
@@ -78,10 +81,12 @@ function drop() {
   combo = result.combo;
   if (result.offcut) offcuts.push({ ...result.offcut, y, hue: mover.hue, vy: 0 });
   if (!result.placed) {
+    sfx.play('miss');
     gameOver();
     return;
   }
   if (result.perfect) flashUntil = performance.now() + 180;
+  sfx.play(dropSound(result.perfect, result.combo));
 
   tower.push({ ...result.placed, hue: mover.hue });
   if (score() % PROGRESS_EVERY === 0) session.progress(score() / PROGRESS_EVERY);
@@ -97,6 +102,7 @@ function updateHud() {
 // ---------- game flow ----------
 
 function start() {
+  sfx.play('button');
   reset();
   state = 'playing';
   session = startSession(GAME);

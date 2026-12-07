@@ -1,5 +1,6 @@
 // Shared page UI: server status, login/register box and leaderboard.
 import { auth, getLeaderboard, wakeServer } from './playstats-sdk.js';
+import { isMuted, onMuteChange, setMuted } from './sound.js';
 
 /** Escapes text for safe use inside innerHTML templates. */
 export const escapeHtml = (text) =>
@@ -139,4 +140,15 @@ export function describeResult(result) {
     case 'offline': return 'Server unreachable, score not saved.';
     default: return `Score not saved: ${result.message}`;
   }
+}
+
+/** Sound on/off button; the setting is shared by all games and remembered in this browser. */
+export function mountSoundToggle(button) {
+  const render = (muted) => {
+    button.textContent = muted ? 'Sound: off' : 'Sound: on';
+    button.setAttribute('aria-pressed', String(!muted));
+  };
+  button.addEventListener('click', () => setMuted(!isMuted()));
+  onMuteChange(render);
+  render(isMuted());
 }

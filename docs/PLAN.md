@@ -14,6 +14,8 @@
 | 9 | Games: Stack Tower + Memory Flip (original pixel art), JS SDK | ✅ |
 | 10 | Dashboard: React + Vite + TS, Recharts, stat tiles, funnel, leaderboard | ✅ |
 | 11 | Deploy: Dockerfile, Render, Neon, Vercel | ✅ |
+| 12 | Aseprite art pipeline; Memory Flip art upgrade (16×16 icons, cards, sparkle) | ✅ |
+| 13 | New game based on the Bees Algorithm (bee-themed art) | ⬜ |
 
 QA pass before deploy: security review and fixes, anti-cheat play sessions, request guard, CORS tightening, fake-request tests, responsive check on 320–1440 px, component and game-logic tests.
 

@@ -3,7 +3,8 @@
 import { cp, mkdir, readdir, rm, writeFile } from 'node:fs/promises';
 
 const OUT = 'dist';
-const SKIP = new Set([OUT, 'node_modules', 'scripts', 'package.json', 'README.md', 'vercel.json']);
+// art/ holds the Aseprite sources; the browser only needs the exported sheets in assets/
+const SKIP = new Set([OUT, 'art', 'node_modules', 'scripts', 'package.json', 'README.md', 'vercel.json']);
 const isTest = (name) => name.endsWith('.test.js');
 
 const apiUrl = process.env.PLAYSTATS_API_URL;

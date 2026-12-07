@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Exports the .aseprite sources to the sprite sheets the games load (games/assets/<game>.png + .json).
+# Frames are named "<file>/<tag>-<frame>", e.g. "memory-icons/heart-0" or "sparkle/sparkle-2".
+set -euo pipefail
+cd "$(dirname "$0")"
+ASEPRITE=${ASEPRITE:-/Applications/Aseprite.app/Contents/MacOS/aseprite}
+
+export_sheet() { # name sources...
+  local name=$1; shift
+  "$ASEPRITE" --batch "$@" \
+    --sheet "../assets/$name.png" --data "../assets/$name.json" \
+    --format json-array --sheet-pack --inner-padding 0 \
+    --filename-format "{title}/{tag}-{tagframe}" --list-tags
+  echo "exported assets/$name.png"
+}
+
+export_sheet memory-flip memory-icons.aseprite memory-cards.aseprite sparkle.aseprite
