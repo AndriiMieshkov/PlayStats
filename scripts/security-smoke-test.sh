@@ -72,6 +72,9 @@ check "preflight from an unknown site" 403 "$(code -X OPTIONS "$API/api/games" -
 check "preflight from $ALLOWED_ORIGIN" 200 "$(code -X OPTIONS "$API/api/games" -H "Origin: $ALLOWED_ORIGIN" -H 'Access-Control-Request-Method: GET')"
 
 echo "== Brute force"
+# Limits count per calendar minute: don't let the 11 attempts straddle a minute boundary
+SECONDS_LEFT=$((60 - $(date +%S | sed 's/^0//')))
+(( SECONDS_LEFT < 15 )) && sleep $((SECONDS_LEFT + 1))
 for _ in $(seq 1 10); do code -X POST "$API/api/auth/login" -H "$J" -d '{"username":"x","password":"wrong-password"}' >/dev/null; done
 check "11th login attempt in a minute" 429 "$(code -X POST "$API/api/auth/login" -H "$J" -d '{"username":"x","password":"wrong-password"}')"
 

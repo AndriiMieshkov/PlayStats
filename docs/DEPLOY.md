@@ -63,7 +63,7 @@ CORS_ALLOWED_ORIGINS=https://playstats-games.vercel.app,https://playstats-dashbo
 
 - [ ] `https://<api>/api/health` returns `UP`; `https://<api>/swagger-ui.html` opens
 - [ ] Games site: sign up, play Stack Tower, the score shows "Score saved" and appears on the leaderboard
-- [ ] Dashboard: the session you just played shows up in the stats for "Last 7 days"
+- [ ] Dashboard: the session you just played shows up in the stats for "7 days"
 - [ ] Browser console on both sites: no CORS or Content-Security-Policy errors
 - [ ] Rate limits are per visitor: set `CLIENT_IP_HEADER` first (see *Client IP behind the proxy* below), then the 11th wrong login in a minute gets "Too many login attempts" while another network can still log in
 - [ ] Fake requests are rejected in production:
@@ -76,7 +76,7 @@ CORS_ALLOWED_ORIGINS=https://playstats-games.vercel.app,https://playstats-dashbo
 
 ## Optional: demo data
 
-A fresh database has empty charts. `docs/demo-data.sql` adds about 1,000 anonymous play sessions over the last 30 days so the dashboard has something to show. Run it once in the Neon **SQL Editor** and mention in the README that the stats include generated demo data.
+A fresh database has empty charts. `docs/demo-data.sql` adds about 10,000 anonymous play sessions over the last year so the dashboard has something to show; the retention job rolls the older ones up within minutes. Run it once in the Neon **SQL Editor** and mention in the README that the stats include generated demo data.
 
 ## Notes
 
@@ -90,3 +90,4 @@ A fresh database has empty charts. `docs/demo-data.sql` adds about 1,000 anonymo
   5. Check: `scripts/security-smoke-test.sh` should get `429` on the 11th login attempt.
 - **Secrets:** rotate `JWT_SECRET` in Render to log everyone out. To rotate the database password: reset it in Neon, run `neon env pull` again and paste the new `DATABASE_URL_UNPOOLED` into Render.
 - **Hiding the API docs:** set `API_DOCS_ENABLED=false` in Render.
+- **Data retention:** raw analytics events are kept for `EVENTS_RETENTION_DAYS` (default 90); older sessions are rolled up into daily stats by a job that runs a minute after startup and every 6 hours. Logs show `Rolled up N expired sessions` when it moves data. Deleted rows free space that Postgres reuses for new rows, so storage levels off rather than shrinking.

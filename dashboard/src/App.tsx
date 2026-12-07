@@ -6,7 +6,7 @@ import { PlaysChart } from './components/PlaysChart'
 import { StatTiles } from './components/StatTiles'
 import { ThemeContext, useThemeState, type ThemeChoice } from './theme'
 
-const RANGES = [7, 30, 90] as const
+const RANGES = [7, 30, 90, 365] as const
 type Range = (typeof RANGES)[number]
 type ServerState = 'connecting' | 'waking' | 'up' | 'down'
 
@@ -95,10 +95,10 @@ export default function App() {
         )}
 
         <div className="filters" role="group" aria-label="Filters">
-          <div className="segmented" role="group" aria-label="Date range">
+          <div className="segmented" role="group" aria-label="Date range (last)">
             {RANGES.map((range) => (
               <button key={range} type="button" aria-pressed={days === range} onClick={() => setDays(range)}>
-                Last {range} days
+                {range === 365 ? '1 year' : `${range} days`}
               </button>
             ))}
           </div>
@@ -116,7 +116,7 @@ export default function App() {
 
         {stats && game && (
           <main className={loading ? 'content loading' : 'content'} aria-busy={loading}>
-            <StatTiles totals={stats.totals} />
+            <StatTiles totals={stats.totals} retentionDays={stats.retentionDays} />
             <div className="grid">
               <PlaysChart data={stats.playsPerDay} />
               <FunnelChart data={stats.funnel} />

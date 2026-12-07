@@ -16,3 +16,5 @@
 | 11 | Deploy: Dockerfile, Render, Neon, Vercel | ✅ |
 
 QA pass before deploy: security review and fixes, anti-cheat play sessions, request guard, CORS tightening, fake-request tests, responsive check on 320–1440 px, component and game-logic tests.
+
+Data retention: deduplicated events (V7), daily rollups for sessions older than 90 days, scheduled cleanup, 1-year dashboard range.

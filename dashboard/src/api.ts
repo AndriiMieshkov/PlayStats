@@ -14,7 +14,8 @@ export interface Totals {
   finishedSessions: number
   completionRate: number // 0–1
   avgSessionMs: number | null
-  uniquePlayers: number
+  /** null when the range includes rolled-up days (distinct counts can't be summed across days) */
+  uniquePlayers: number | null
 }
 
 export interface DailyPlays {
@@ -33,6 +34,7 @@ export interface Stats {
   game: string
   days: number
   since: string
+  retentionDays: number // days of raw events kept; older days come from daily rollups
   totals: Totals
   playsPerDay: DailyPlays[]
   funnel: FunnelStage[]

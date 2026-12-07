@@ -18,12 +18,14 @@ PlayStats is a portfolio full-stack app: a Spring Boot backend, a React dashboar
 - `backend/`: Spring Boot 4, Java 21 (Gradle toolchain), Gradle Kotlin DSL, PostgreSQL 18 (same as Neon) + Flyway
 - `dashboard/`: React 19 + Vite + TypeScript, Recharts, Vitest; reads `VITE_*` from the root `.env` (`envDir: '..'`)
 - `games/`: static HTML5 pixel games (no build step, ES modules) + `shared/playstats-sdk.js`; see `games/README.md`
-- `docs/`: public docs; `docs/private/` is gitignored
+- `docs/`: public docs (`DEPLOY.md`, `demo-data.sql`, screenshots); `docs/private/` is gitignored
+- `scripts/`: `security-smoke-test.sh` (fake/abusive requests against any API)
 - `docker-compose.yml`: local Postgres, reads `.env`
 
 Backend packages (`backend/src/main/java/com/playstats/`), one per feature:
 `auth` (register/login, JWT), `player`, `game`, `score`, `leaderboard`, `analytics` (events + stats), `health`,
-`config` (security, OpenAPI), `common` (exceptions, error handler, rate limiter).
+`config` (security, OpenAPI, Neon URL conversion), `common` (exceptions, error handler, rate limiting, client-IP and request-guard filters).
+`analytics` also owns data retention (`EventRetentionService` + `EventRetentionScheduling`).
 
 ## Commands
 
@@ -45,12 +47,24 @@ Deploy: see `docs/DEPLOY.md`. `render.yaml` + `backend/Dockerfile` (API on Rende
 
 CI: `.github/workflows/` has one workflow per app (`backend.yml`, `dashboard.yml`, `games.yml`), each triggered by changes to its folder. Dependabot is configured in `.github/dependabot.yml`.
 
+## Production
+
+| Part | URL / host |
+|------|------------|
+| API | https://playstats-api.onrender.com (Render, Docker, Frankfurt; free plan sleeps, ~1 min wake-up) |
+| Games | https://playstats-games-one.vercel.app (Vercel, root `games`, env `PLAYSTATS_API_URL`) |
+| Dashboard | https://playstats-dashboard.vercel.app (Vercel, root `dashboard`, env `VITE_API_URL`) |
+| Database | Neon project `icy-frost-14776837`, branch `production`, Postgres 18 |
+
+Render env: `DATABASE_URL_UNPOOLED` (Neon direct URL), `JWT_SECRET` (generated), `CORS_ALLOWED_ORIGINS` (both Vercel origins), `CLIENT_IP_HEADER=CF-Connecting-IP` (Render sits behind Cloudflare; without it all visitors share per-IP limits). Pushing to `main` redeploys everything (Render only after CI passes). Verify with `scripts/security-smoke-test.sh https://playstats-api.onrender.com https://playstats-games-one.vercel.app`. Never print secrets from `.env` or `docs/private/`.
+
 ## Conventions
 
 - Config comes from environment variables (`${VAR:default}` in `application.yml`); typed settings use `@ConfigurationProperties` records.
 - Database: local dev uses Docker via `DB_URL`. Neon (project `icy-frost-14776837`, linked in `.neon`) is used when `DB_URL` is unset: `config/DatabaseUrlEnvironmentPostProcessor` converts `DATABASE_URL_UNPOOLED`/`DATABASE_URL` to JDBC. Never print values from `.env`.
 - Schema changes go through a new Flyway migration (`V<n>__description.sql`); never edit an applied one. Hibernate runs with `ddl-auto: validate`.
 - Simple CRUD uses Spring Data JPA; aggregate/reporting queries use `JdbcClient` with plain SQL.
+- Analytics data: events are unique per (session, type, step) and inserted with `ON CONFLICT DO NOTHING`. Raw events older than `EVENTS_RETENTION_DAYS` are rolled up by `analytics/EventRetentionService` into `daily_game_stats`/`daily_funnel_stats`. Stats always = rollups + raw; keep every rollup column additive (counts/sums), and extend `EventRetentionIntegrationTest` when adding a metric.
 - Errors are RFC 9457 `ProblemDetail` JSON, mapped in `common/GlobalExceptionHandler`. Throw `NotFoundException`, `ConflictException`, `RateLimitExceededException` etc. instead of building responses in controllers.
 - New public endpoints must be added to the `permitAll` list in `config/SecurityConfig`; everything else requires a JWT. The player id is the JWT `sub` claim (`@AuthenticationPrincipal Jwt jwt`).
 - Document new endpoints with `@Tag`/`@Operation`/`@ApiResponse`; protected ones get `@SecurityRequirement(name = BEARER_AUTH)`.

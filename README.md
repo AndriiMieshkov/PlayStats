@@ -110,13 +110,24 @@ Interactive docs: **http://localhost:8080/swagger-ui.html** (OpenAPI JSON at `/v
 | GET | `/api/games/{slug}/leaderboard?period=all\|week&limit=10` | – | Each player's best score, ranked (ties → earliest) |
 | GET | `/api/players/me/scores` | Bearer JWT | Best score per game + 20 most recent scores |
 | POST | `/api/games/{slug}/events` | optional | Record `{ sessionId, type: start\|progress\|finish\|quit, step? }` → 202 |
-| GET | `/api/games/{slug}/stats?days=30` | – | Sessions, completion rate, avg session length, unique players, plays per day, drop-off funnel |
+| GET | `/api/games/{slug}/stats?days=30` | – | Sessions, completion rate, avg session length, unique players, plays per day, drop-off funnel (1–365 days) |
 
 The weekly leaderboard covers the current calendar week (Monday 00:00 UTC onward). Usernames are case-insensitive.
 
 Analytics events work for anonymous players too; a bearer token links them to the player. A play session is all events with the same `sessionId` (a UUID the game generates). `progress` events carry the level/stage reached and drive the funnel. Events are limited to `EVENTS_MAX_PER_MINUTE` per client IP.
 
 Score submissions are checked server-side. A score must reference a play session whose `start` event the server recorded; the server measures the session length itself (the client never reports a duration), and each session can be scored once (409). The score is then checked against the game's max score, minimum session length and max points-per-second rate (422 if violated). Each player is limited to `SCORES_MAX_PER_MINUTE` submissions per minute (429 with `Retry-After`).
+
+## Data retention
+
+Each play stores only a handful of small rows (≈0.9 KB): the session's `start`, its `progress` steps and `finish`/`quit`, with no IP address or device data. To keep the database from growing forever:
+
+- **One row per session event.** A unique constraint on (session, type, step) with `INSERT … ON CONFLICT DO NOTHING` makes resent events no-ops, so a script can't flood the table by repeating events.
+- **Raw events for 90 days** (`EVENTS_RETENTION_DAYS`). A scheduled job (`EventRetentionService`, shortly after startup and every 6 h, so it also runs on free hosting that sleeps) rolls older sessions into `daily_game_stats` / `daily_funnel_stats` and deletes their raw events.
+- **Stats stay exact.** Whole sessions move at once and every rollup column is a count or a sum, so stats = rollups + raw events, before, during and after a cleanup (`EventRetentionIntegrationTest` asserts identical stats). Distinct players can't be summed across days, so `uniquePlayers` is `null` for ranges that reach into rolled-up days.
+- **Safe to run anywhere.** Batches of 5,000 sessions, each summarise-and-delete in one transaction, guarded by a Postgres advisory lock so parallel instances never double count.
+
+A year of demo data shrinks from ~61k raw events to ~19k events + ~4k rollup rows (<1 MB), while the dashboard still shows the full year.
 
 ## Security
 

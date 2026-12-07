@@ -1,13 +1,14 @@
 -- OPTIONAL demo data for a fresh deployment, so the dashboard charts aren't empty.
--- Adds ~1,000 ANONYMOUS play sessions (no players, no scores) spread over the last 30 days.
+-- Adds ~10,000 ANONYMOUS play sessions (no players, no scores) spread over the last year. Sessions older than the
+-- retention window (EVENTS_RETENTION_DAYS, default 90) are rolled up into daily stats by the app within minutes.
 -- Run once, e.g. in the Neon SQL Editor. To remove it later (this also removes real anonymous plays):
 --   DELETE FROM events WHERE player_id IS NULL;
 
 WITH days AS (
   SELECT g.id AS game_id, g.slug, d,
-         -- weekly rhythm + slow growth + noise
-         greatest(3, round(10 + 5 * sin(d / 1.1) + (30 - d) * 0.25 + random() * 6))::int AS n
-  FROM games g, generate_series(1, 30) d
+         -- weekly rhythm + growth over the year + noise
+         greatest(3, round(8 + 5 * sin(d / 1.1) + (365 - d) * 0.03 + random() * 6))::int AS n
+  FROM games g, generate_series(1, 365) d
   WHERE g.slug IN ('stack-tower', 'memory-flip')
 ),
 sessions AS (

@@ -42,6 +42,8 @@ class StatsIntegrationTest {
 	@BeforeEach
 	void setUp() {
 		jdbcTemplate.update("DELETE FROM events WHERE game_id = (SELECT id FROM games WHERE slug = ?)", GAME);
+		jdbcTemplate.update("DELETE FROM daily_game_stats WHERE game_id = (SELECT id FROM games WHERE slug = ?)", GAME);
+		jdbcTemplate.update("DELETE FROM daily_funnel_stats WHERE game_id = (SELECT id FROM games WHERE slug = ?)", GAME);
 		playerId = jdbcTemplate.queryForObject("""
 				INSERT INTO players (username, email, password_hash) VALUES (?, ?, 'x') RETURNING id
 				""", Long.class, "stats_" + UUID.randomUUID().toString().substring(0, 8),
@@ -83,6 +85,7 @@ class StatsIntegrationTest {
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.game").value(GAME))
 			.andExpect(jsonPath("$.days").value(7))
+			.andExpect(jsonPath("$.retentionDays").value(90))
 			.andExpect(jsonPath("$.totals.sessions").value(5))
 			.andExpect(jsonPath("$.totals.finishedSessions").value(3))
 			.andExpect(jsonPath("$.totals.completionRate").value(0.6))

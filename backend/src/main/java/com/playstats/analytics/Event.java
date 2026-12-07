@@ -16,7 +16,10 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 
-/** One analytics event from a play session. Write-only from the app; read via SQL aggregates. */
+/**
+ * One analytics event from a play session. Mapped for JPQL lookups only: rows are written with
+ * {@link EventRepository#insertIfNew} (deduplicated) and read through SQL aggregates.
+ */
 @Entity
 @Table(name = "events")
 public class Event {
@@ -49,19 +52,6 @@ public class Event {
 	private Instant createdAt;
 
 	protected Event() {
-	}
-
-	public Event(Game game, Player player, UUID sessionId, String type, Integer step) {
-		this.game = game;
-		this.player = player;
-		this.sessionId = sessionId;
-		this.type = type;
-		this.step = step;
-		this.createdAt = Instant.now();
-	}
-
-	public Long getId() {
-		return id;
 	}
 
 }

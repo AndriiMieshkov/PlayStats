@@ -25,6 +25,7 @@ describe('StatTiles', () => {
     render(
       <StatTiles
         totals={{ sessions: 12_900, finishedSessions: 7, completionRate: 0.727, avgSessionMs: 2735, uniquePlayers: 3 }}
+        retentionDays={90}
       />,
     )
     expect(screen.getByText('12.9K')).toBeTruthy()
@@ -35,9 +36,22 @@ describe('StatTiles', () => {
 
   it('shows a dash when no session finished', () => {
     render(
-      <StatTiles totals={{ sessions: 0, finishedSessions: 0, completionRate: 0, avgSessionMs: null, uniquePlayers: 0 }} />,
+      <StatTiles
+        totals={{ sessions: 0, finishedSessions: 0, completionRate: 0, avgSessionMs: null, uniquePlayers: 0 }}
+        retentionDays={90}
+      />,
     )
     expect(screen.getByText('–')).toBeTruthy()
+  })
+
+  it('explains missing player counts for long ranges', () => {
+    render(
+      <StatTiles
+        totals={{ sessions: 5, finishedSessions: 2, completionRate: 0.4, avgSessionMs: 1000, uniquePlayers: null }}
+        retentionDays={90}
+      />,
+    )
+    expect(screen.getByText('Logged-in players, last 90 days only')).toBeTruthy()
   })
 })
 

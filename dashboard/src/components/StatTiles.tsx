@@ -7,7 +7,7 @@ interface Tile {
   detail: string
 }
 
-export function StatTiles({ totals }: { totals: Totals }) {
+export function StatTiles({ totals, retentionDays }: { totals: Totals; retentionDays: number }) {
   const tiles: Tile[] = [
     { label: 'Sessions', value: formatCount(totals.sessions), detail: 'Play sessions started' },
     {
@@ -16,7 +16,9 @@ export function StatTiles({ totals }: { totals: Totals }) {
       detail: `${formatCount(totals.finishedSessions)} finished`,
     },
     { label: 'Avg session', value: formatDuration(totals.avgSessionMs), detail: 'Start to finish' },
-    { label: 'Players', value: formatCount(totals.uniquePlayers), detail: 'Logged-in players' },
+    totals.uniquePlayers === null
+      ? { label: 'Players', value: '–', detail: `Logged-in players, last ${retentionDays} days only` }
+      : { label: 'Players', value: formatCount(totals.uniquePlayers), detail: 'Logged-in players' },
   ]
 
   return (

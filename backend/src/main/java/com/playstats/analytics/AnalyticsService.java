@@ -15,13 +15,13 @@ import com.playstats.analytics.AnalyticsDtos.EventRequest;
 import com.playstats.analytics.AnalyticsDtos.FunnelStage;
 import com.playstats.analytics.AnalyticsDtos.StatsResponse;
 import com.playstats.analytics.AnalyticsDtos.Totals;
+import com.playstats.analytics.StatsRepository.SessionSums;
+import com.playstats.analytics.StatsRepository.StepCount;
 import com.playstats.common.FixedWindowRateLimiter;
 import com.playstats.common.NotFoundException;
 import com.playstats.common.RateLimitExceededException;
 import com.playstats.game.Game;
 import com.playstats.game.GameRepository;
-import com.playstats.player.Player;
-import com.playstats.player.PlayerRepository;
 
 @Service
 public class AnalyticsService {
@@ -32,27 +32,29 @@ public class AnalyticsService {
 	private final EventRepository eventRepository;
 	private final StatsRepository statsRepository;
 	private final GameRepository gameRepository;
-	private final PlayerRepository playerRepository;
+	private final AnalyticsProperties properties;
 	private final FixedWindowRateLimiter rateLimiter;
 
 	public AnalyticsService(EventRepository eventRepository, StatsRepository statsRepository,
-			GameRepository gameRepository, PlayerRepository playerRepository, AnalyticsProperties properties) {
+			GameRepository gameRepository, AnalyticsProperties properties) {
 		this.eventRepository = eventRepository;
 		this.statsRepository = statsRepository;
 		this.gameRepository = gameRepository;
-		this.playerRepository = playerRepository;
+		this.properties = properties;
 		this.rateLimiter = new FixedWindowRateLimiter(properties.maxEventsPerMinute(), Clock.systemUTC());
 	}
 
-	/** @param playerId null for anonymous players */
+	/**
+	 * Records an event. A session keeps at most one row per (type, step): resending an event is a no-op.
+	 * @param playerId null for anonymous players
+	 */
 	@Transactional
 	public void record(String gameSlug, EventRequest request, Long playerId, String clientIp) {
 		if (!rateLimiter.tryAcquire(clientIp)) {
 			throw new RateLimitExceededException("Too many events, slow down", Duration.ofMinutes(1));
 		}
 		Game game = findGame(gameSlug);
-		Player player = playerId == null ? null : playerRepository.getReferenceById(playerId);
-		eventRepository.save(new Event(game, player, request.sessionId(), request.type(), request.step()));
+		eventRepository.insertIfNew(game.getId(), playerId, request.sessionId(), request.type(), request.step());
 	}
 
 	@Transactional(readOnly = true)
@@ -62,28 +64,34 @@ public class AnalyticsService {
 		LocalDate from = today.minusDays(days - 1L);
 		Instant since = from.atStartOfDay(ZoneOffset.UTC).toInstant();
 
-		StatsRepository.SessionTotals t = statsRepository.totals(game.getId(), since);
-		Totals totals = new Totals(t.started(), t.finished(), ratio(t.finished(), t.started()),
-				t.avgSessionMs() == null ? null : Math.round(t.avgSessionMs()), t.uniquePlayers());
+		// Recent sessions are raw events, older ones live in daily rollups; all metrics are sums of both
+		SessionSums raw = statsRepository.rawTotals(game.getId(), since);
+		SessionSums rolledUp = statsRepository.rolledUpTotals(game.getId(), from);
+		SessionSums t = raw.plus(rolledUp);
+		Long avgSessionMs = t.timedSessions() == 0 ? null : Math.round(t.timedDurationMs() / t.timedSessions());
+		// Distinct players can't be added across days, so they're only reported while the range is all raw data
+		Long uniquePlayers = rolledUp.sessions() == 0 ? raw.uniquePlayers() : null;
+		Totals totals = new Totals(t.sessions(), t.finished(), ratio(t.finished(), t.sessions()), avgSessionMs,
+				uniquePlayers);
 
-		return new StatsResponse(game.getSlug(), days, since, totals,
+		return new StatsResponse(game.getSlug(), days, since, properties.retentionDays(), totals,
 				statsRepository.playsPerDay(game.getId(), since, from, today),
-				funnel(statsRepository.sessionsByMaxStep(game.getId(), since), t));
+				funnel(statsRepository.sessionsByMaxStep(game.getId(), since, from), t));
 	}
 
 	/** start → step 1 → step 2 → … → finish; each stage counts sessions that got at least that far. */
-	private static List<FunnelStage> funnel(List<StatsRepository.StepCount> counts, StatsRepository.SessionTotals t) {
-		int deepest = counts.stream().mapToInt(StatsRepository.StepCount::maxStep).max().orElse(0);
+	private static List<FunnelStage> funnel(List<StepCount> counts, SessionSums t) {
+		int deepest = counts.stream().mapToInt(StepCount::maxStep).max().orElse(0);
 		deepest = Math.min(deepest, MAX_FUNNEL_STEPS);
 
 		List<FunnelStage> stages = new ArrayList<>();
-		stages.add(new FunnelStage("start", t.started(), t.started() == 0 ? 0 : 1));
+		stages.add(new FunnelStage("start", t.sessions(), t.sessions() == 0 ? 0 : 1));
 		for (int step = 1; step <= deepest; step++) {
 			int s = step;
-			long reached = counts.stream().filter(c -> c.maxStep() >= s).mapToLong(StatsRepository.StepCount::sessions).sum();
-			stages.add(new FunnelStage("step " + step, reached, ratio(reached, t.started())));
+			long reached = counts.stream().filter(c -> c.maxStep() >= s).mapToLong(StepCount::sessions).sum();
+			stages.add(new FunnelStage("step " + step, reached, ratio(reached, t.sessions())));
 		}
-		stages.add(new FunnelStage("finish", t.finished(), ratio(t.finished(), t.started())));
+		stages.add(new FunnelStage("finish", t.finished(), ratio(t.finished(), t.sessions())));
 		return stages;
 	}
 

@@ -65,6 +65,19 @@ class EventIntegrationTest {
 	}
 
 	@Test
+	void resentEventsAreStoredOnce() throws Exception {
+		UUID session = UUID.randomUUID();
+		for (int i = 0; i < 3; i++) {
+			send(event(session, "start", null)).andExpect(status().isAccepted());
+			send(event(session, "progress", 2)).andExpect(status().isAccepted());
+		}
+		send(event(session, "progress", 3)).andExpect(status().isAccepted());
+
+		assertThat(jdbcTemplate.queryForObject("SELECT count(*) FROM events WHERE session_id = ?", Integer.class,
+				session)).isEqualTo(3); // start, step 2, step 3
+	}
+
+	@Test
 	void invalidEventsAreRejected() throws Exception {
 		send(event(UUID.randomUUID(), "jump", null))
 			.andExpect(status().isBadRequest())

@@ -13,3 +13,5 @@ playstats:
     max-submissions-per-minute: 10 # pinned so tests don't depend on a local .env
   analytics:
     max-events-per-minute: 20
+    retention-days: 90
+    cleanup-enabled: false # tests call EventRetentionService directly

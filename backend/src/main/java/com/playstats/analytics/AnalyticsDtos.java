@@ -42,9 +42,13 @@ public final class AnalyticsDtos {
 
 	}
 
-	/** @param completionRate finished / started sessions, 0–1 */
+	/**
+	 * @param completionRate finished / started sessions, 0–1
+	 * @param uniquePlayers distinct logged-in players; null when the range reaches into rolled-up days, because
+	 *        distinct counts can't be summed across days
+	 */
 	public record Totals(long sessions, long finishedSessions, double completionRate, Long avgSessionMs,
-			long uniquePlayers) {
+			Long uniquePlayers) {
 	}
 
 	public record DailyPlays(LocalDate date, long starts, long finishes) {
@@ -54,8 +58,9 @@ public final class AnalyticsDtos {
 	public record FunnelStage(String stage, long sessions, double rate) {
 	}
 
-	public record StatsResponse(String game, int days, Instant since, Totals totals, List<DailyPlays> playsPerDay,
-			List<FunnelStage> funnel) {
+	/** @param retentionDays days of raw events kept; older days come from daily rollups */
+	public record StatsResponse(String game, int days, Instant since, int retentionDays, Totals totals,
+			List<DailyPlays> playsPerDay, List<FunnelStage> funnel) {
 	}
 
 }
