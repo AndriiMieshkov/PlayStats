@@ -12,7 +12,7 @@ PlayStats is a portfolio full-stack app: a Spring Boot backend, a React dashboar
 - Commit only when asked. Before committing, check that `.env` and `docs/private/` are not staged.
 - Never commit secrets. Real values live in `.env` (gitignored); keep `.env.example` in sync with placeholder values whenever a new variable is added.
 - After finishing a step, update `docs/PLAN.md` and the README API table.
-- Before every push (and when asked for QA or a cleanup): follow the `qa-before-push` skill (`.claude/skills/qa-before-push/SKILL.md`): `scripts/qa.sh` for all automated checks, then review the diff for duplication/dead code/docs drift, a security pass, and a browser check of changed UI. The push script runs `scripts/qa.sh` itself and refuses to push on failure.
+- Before every push (and when asked for QA or a cleanup): follow the local `qa-before-push` skill (`.claude/skills/qa-before-push/SKILL.md`, gitignored): `scripts/qa.sh` for all automated checks, then review the diff for duplication/dead code/docs drift, a security pass, and a browser check of changed UI. The push script runs `scripts/qa.sh` itself and refuses to push on failure.
 
 ## Layout
 

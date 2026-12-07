@@ -32,7 +32,7 @@ check() { # name command...
 
 no_sensitive_files_tracked() {
   local tracked
-  tracked=$(git ls-files | grep -E '(^|/)\.env$|^\.neon$|^docs/private/|\.(mp3|wav|ogg)$' || true)
+  tracked=$(git ls-files | grep -E '(^|/)\.env$|^\.neon$|^\.claude/|^docs/private/|\.(mp3|wav|ogg)$' || true)
   [[ -z "$tracked" ]] || { echo "Tracked but must not be: $tracked"; return 1; }
 }
 
