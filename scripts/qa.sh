@@ -4,8 +4,8 @@
 #   scripts/qa.sh            # everything (backend tests need Docker running)
 #   scripts/qa.sh --quick    # skip the slow backend test suite
 #
-# Exit code = number of failed checks. The manual half of QA (code review, browser check) is in
-# .claude/skills/qa-before-push/SKILL.md.
+# Exit code = number of failed checks. The manual half of QA (code review, security pass, browser check)
+# is a local checklist kept outside the repository.
 set -uo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
@@ -32,7 +32,7 @@ check() { # name command...
 
 no_sensitive_files_tracked() {
   local tracked
-  tracked=$(git ls-files | grep -E '(^|/)\.env$|^\.neon$|^\.claude/|^docs/private/|\.(mp3|wav|ogg)$' || true)
+  tracked=$(git ls-files | grep -E '(^|/)\.env$|^\.neon$|^\.claude/|^CLAUDE(\.local)?\.md$|^docs/private/|\.(mp3|wav|ogg)$' || true)
   [[ -z "$tracked" ]] || { echo "Tracked but must not be: $tracked"; return 1; }
 }
 

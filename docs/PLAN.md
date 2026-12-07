@@ -2,7 +2,7 @@
 
 | # | Step | Status |
 |---|------|--------|
-| 0 | Repo foundation: git, .gitignore, .env.example, README, CLAUDE.md | ✅ |
+| 0 | Repo foundation: git, .gitignore, .env.example, README | ✅ |
 | 1 | Backend scaffold: Spring Boot 4, Gradle, `/api/health` | ✅ |
 | 2 | Local DB: Docker Compose Postgres, Flyway, `players` table | ✅ |
 | 3 | Auth: register/login, BCrypt, JWT | ✅ |

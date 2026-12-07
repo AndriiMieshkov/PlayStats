@@ -49,6 +49,7 @@ postgres-data/
 
 # ===== Docs & AI tooling =====
 docs/private/
+CLAUDE.md
 CLAUDE.local.md
 .claude/
 .neon
