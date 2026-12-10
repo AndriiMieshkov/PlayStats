@@ -51,7 +51,7 @@ class WebSecurityTest {
 	void unusedMethodsAreNotAllowedCrossOrigin() throws Exception {
 		mockMvc.perform(options("/api/games")
 			.header(HttpHeaders.ORIGIN, DASHBOARD)
-			.header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "DELETE"))
+			.header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "PUT"))
 			.andExpect(status().isForbidden());
 	}
 

@@ -1,6 +1,7 @@
 package com.playstats.auth;
 
 import java.time.Instant;
+import java.util.List;
 
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.JwsHeader;
@@ -15,6 +16,8 @@ import com.playstats.player.Player;
 public class TokenService {
 
 	public static final String ISSUER = "playstats";
+	/** Claim holding the player's roles; SecurityConfig maps it to ROLE_* authorities. */
+	public static final String ROLES_CLAIM = "roles";
 
 	private final JwtEncoder jwtEncoder;
 	private final JwtProperties jwtProperties;
@@ -36,6 +39,8 @@ public class TokenService {
 			.issuedAt(now)
 			.expiresAt(expiresAt)
 			.claim("username", player.getUsername())
+			// Signed with the server secret, so a client can't add a role; a role change applies at the next login
+			.claim(ROLES_CLAIM, List.of(player.getRole().name()))
 			.build();
 		JwsHeader header = JwsHeader.with(MacAlgorithm.HS256).build();
 		String token = jwtEncoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue();

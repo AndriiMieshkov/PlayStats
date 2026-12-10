@@ -46,7 +46,7 @@ public class AuthService {
 	@Transactional
 	public AuthResponse register(RegisterRequest request, String clientIp) {
 		if (!registrationLimiter.tryAcquire(clientIp)) {
-			throw new RateLimitExceededException("Too many new accounts from this network, try again in a minute",
+			throw new RateLimitExceededException("registration", "Too many new accounts from this network, try again in a minute",
 					Duration.ofMinutes(1));
 		}
 		String email = request.email().trim().toLowerCase(Locale.ROOT);
@@ -71,7 +71,7 @@ public class AuthService {
 	@Transactional(readOnly = true)
 	public AuthResponse login(LoginRequest request, String clientIp) {
 		if (!loginLimiter.tryAcquire(clientIp)) {
-			throw new RateLimitExceededException("Too many login attempts, try again in a minute",
+			throw new RateLimitExceededException("login", "Too many login attempts, try again in a minute",
 					Duration.ofMinutes(1));
 		}
 		// Longer passwords can't match (registration enforces the limit) and BCrypt would reject them

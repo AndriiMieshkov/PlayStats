@@ -70,6 +70,20 @@ class FakeRequestsTest {
 	}
 
 	@Test
+	void tokenEditedToClaimAdminIsRejected() throws Exception {
+		// A real player's token with "roles":["ADMIN"] written into the payload: the signature no longer matches
+		String[] parts = player.authHeader().substring("Bearer ".length()).split("\\.");
+		String forgedPayload = base64Url("{\"iss\":\"playstats\",\"sub\":\"%d\",\"roles\":[\"ADMIN\"],\"exp\":9999999999}"
+			.formatted(player.id()));
+		mockMvc.perform(get("/api/admin/overview")
+			.header(HttpHeaders.AUTHORIZATION, "Bearer " + parts[0] + "." + forgedPayload + "." + parts[2]))
+			.andExpect(status().isUnauthorized());
+		// The genuine token of the same player is valid but has no admin role
+		mockMvc.perform(get("/api/admin/overview").header(HttpHeaders.AUTHORIZATION, player.authHeader()))
+			.andExpect(status().isForbidden());
+	}
+
+	@Test
 	void unsignedAlgNoneTokenIsRejected() throws Exception {
 		String header = base64Url("{\"alg\":\"none\",\"typ\":\"JWT\"}");
 		String payload = base64Url("{\"iss\":\"playstats\",\"sub\":\"" + player.id() + "\",\"exp\":9999999999}");

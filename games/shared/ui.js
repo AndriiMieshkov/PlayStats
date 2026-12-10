@@ -1,5 +1,5 @@
 // Shared page UI: server status, login/register box and leaderboard.
-import { auth, getLeaderboard, wakeServer } from './playstats-sdk.js';
+import { auth, getLeaderboard, wakeServer, watchGame } from './playstats-sdk.js';
 import { isMuted, onMuteChange, setMuted } from './sound.js';
 
 /** Escapes text for safe use inside innerHTML templates. */
@@ -86,7 +86,22 @@ export function mountAccount(element) {
   render();
 }
 
-/** Leaderboard with All time / This week tabs. Returns { refresh }. */
+/**
+ * Runs fn at most once per `ms`: the first call schedules it and later calls in that window join it.
+ * Live events can arrive in bursts (or be spammed), so reloads triggered by them stay at a fixed rate.
+ */
+export function throttle(fn, ms) {
+  let timer = null;
+  return () => {
+    if (timer) return;
+    timer = setTimeout(() => {
+      timer = null;
+      fn();
+    }, ms);
+  };
+}
+
+/** Leaderboard with All time / This week tabs that updates live. Returns { refresh }. */
 export function mountLeaderboard(element, game) {
   let period = 'all';
 
@@ -111,7 +126,7 @@ export function mountLeaderboard(element, game) {
   }
 
   element.innerHTML = `
-    <h2>Leaderboard</h2>
+    <h2>Leaderboard <span class="live" hidden title="Updates as players score">live</span></h2>
     <div class="tabs">
       <button type="button" class="tab active" data-period="all">All time</button>
       <button type="button" class="tab" data-period="week">This week</button>
@@ -128,6 +143,11 @@ export function mountLeaderboard(element, game) {
 
   auth.onChange(refresh);
   refresh();
+  const refreshSoon = throttle(refresh, 1000);
+  const liveBadge = element.querySelector('.live');
+  watchGame(game, { score: refreshSoon, leaderboard: refreshSoon }, (connected) => {
+    liveBadge.hidden = !connected;
+  });
   return { refresh };
 }
 

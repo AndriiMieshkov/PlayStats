@@ -32,6 +32,9 @@ HEADER=$(cut -d. -f1 <<<"$TOKEN"); SIGNATURE=$(cut -d. -f3 <<<"$TOKEN")
 check "payload edited to claim player 1" 401 "$(code "$API/api/players/me" -H "Authorization: Bearer $HEADER.$(b64url '{"iss":"playstats","sub":"1","exp":9999999999}').$SIGNATURE")"
 check "unsigned alg:none token" 401 "$(code "$API/api/players/me" -H "Authorization: Bearer $(b64url '{"alg":"none","typ":"JWT"}').$(b64url '{"iss":"playstats","sub":"1","exp":9999999999}').")"
 check "garbage token" 401 "$(code "$API/api/players/me" -H 'Authorization: Bearer abc.def.ghi')"
+check "payload edited to claim the admin role" 401 "$(code "$API/api/admin/overview" -H "Authorization: Bearer $HEADER.$(b64url '{"iss":"playstats","sub":"1","roles":["ADMIN"],"exp":9999999999}').$SIGNATURE")"
+check "player token on an admin endpoint" 403 "$(code "$API/api/admin/overview" -H "Authorization: Bearer $TOKEN")"
+check "metrics without a token" 401 "$(code "$API/actuator/prometheus")"
 check "real token (control)" 200 "$(code "$API/api/players/me" -H "Authorization: Bearer $TOKEN")"
 
 echo "== Faked scores"

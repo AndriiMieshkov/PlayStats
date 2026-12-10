@@ -13,6 +13,7 @@
   --hover: rgba(11, 11, 11, 0.05);
   --pressed: rgba(42, 120, 214, 0.12);
   --critical: #d03b3b;
+  --good: #1f8a4c;
   --waiting: #8a5a00;
   --waiting-bg: #fdf3dc;
   --font: system-ui, -apple-system, 'Segoe UI', sans-serif;
@@ -33,6 +34,7 @@
     --hover: rgba(255, 255, 255, 0.06);
     --pressed: rgba(57, 135, 229, 0.22);
     --critical: #e66767;
+    --good: #3fbf72;
     --waiting: #fab219;
     --waiting-bg: #2a2315;
   }
@@ -52,6 +54,7 @@
   --hover: rgba(255, 255, 255, 0.06);
   --pressed: rgba(57, 135, 229, 0.22);
   --critical: #e66767;
+  --good: #3fbf72;
   --waiting: #fab219;
   --waiting-bg: #2a2315;
 }
@@ -189,6 +192,7 @@ button:focus-visible, select:focus-visible { outline: 2px solid var(--accent); o
 
 .card-header {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: flex-start;
   gap: 12px;
@@ -270,3 +274,89 @@ button:focus-visible, select:focus-visible { outline: 2px solid var(--accent); o
 
 .footer { margin-top: 32px; color: var(--text-muted); font-size: 12px; }
 .footer a { display: inline-block; padding: 6px 0; }
+
+/* ----- live activity ----- */
+.live-status { color: var(--text-muted); font-size: 12px; white-space: nowrap; }
+.live-status.on { color: var(--text-secondary); }
+.live-status::before {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--axis);
+}
+.live-status.on::before { background: var(--good); animation: pulse 2s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) { .live-status.on::before { animation: none; } }
+
+.feed { list-style: none; margin: 0; padding: 0; }
+.feed li { display: flex; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--grid); }
+.feed time { color: var(--text-muted); font-variant-numeric: tabular-nums; flex-shrink: 0; }
+
+/* ----- admin ----- */
+.topbar-links { display: flex; align-items: center; gap: 16px; font-size: 13px; }
+.card-title { margin-bottom: 12px; }
+.section-note { color: var(--text-muted); font-size: 12px; }
+.section-note code { font-size: 12px; }
+.banner-ok { color: var(--text-primary); background: var(--pressed); }
+
+.grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; align-items: start; }
+
+.login { max-width: 360px; display: flex; flex-direction: column; gap: 12px; }
+.login label { display: flex; flex-direction: column; gap: 4px; color: var(--text-secondary); font-size: 13px; }
+.login input {
+  font: inherit;
+  color: var(--text-primary);
+  background: var(--page);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+.login input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.form-error { color: var(--critical); font-size: 13px; }
+.hint { color: var(--text-muted); font-size: 12px; }
+
+button.primary {
+  font: inherit;
+  font-weight: 600;
+  color: #fff;
+  background: var(--accent);
+  border: none;
+  border-radius: 8px;
+  padding: 8px 14px;
+  cursor: pointer;
+}
+button:disabled { opacity: 0.6; cursor: default; }
+
+.filters-inline { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.table-scroll { overflow-x: auto; position: relative; } /* also contains .visually-hidden labels */
+.admin-scores { min-width: 760px; }
+.admin-scores td:nth-child(2), .admin-scores th:nth-child(2),
+.admin-scores td:nth-child(3), .admin-scores th:nth-child(3) { text-align: left; }
+.admin-scores tr.flagged td:nth-child(6) { color: var(--critical); font-weight: 600; }
+.admin-scores .actions { white-space: nowrap; }
+
+button.danger {
+  font: inherit;
+  font-size: 12px;
+  color: var(--critical);
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 4px 8px;
+  margin-left: 6px;
+  cursor: pointer;
+}
+button.danger:hover { background: var(--hover); }
+button.danger.armed { color: #fff; background: var(--critical); border-color: var(--critical); }
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

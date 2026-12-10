@@ -21,6 +21,12 @@ import com.playstats.score.ImplausibleScoreException;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
+	private final PlayStatsMetrics metrics;
+
+	public GlobalExceptionHandler(PlayStatsMetrics metrics) {
+		this.metrics = metrics;
+	}
+
 	@ExceptionHandler(MethodArgumentNotValidException.class)
 	ProblemDetail handleValidation(MethodArgumentNotValidException ex) {
 		ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Validation failed");
@@ -68,6 +74,7 @@ public class GlobalExceptionHandler {
 
 	@ExceptionHandler(RateLimitExceededException.class)
 	ResponseEntity<ProblemDetail> handleRateLimit(RateLimitExceededException ex) {
+		metrics.rateLimited(ex.getLimiter());
 		return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
 			.header(HttpHeaders.RETRY_AFTER, String.valueOf(ex.getRetryAfter().toSeconds()))
 			.body(ProblemDetail.forStatusAndDetail(HttpStatus.TOO_MANY_REQUESTS, ex.getMessage()));

@@ -27,10 +27,13 @@ public class RequestGuardFilter extends OncePerRequestFilter {
 
 	private final FixedWindowRateLimiter limiter;
 	private final long maxBodyBytes;
+	private final Runnable onRateLimited;
 
-	public RequestGuardFilter(int requestsPerMinute, long maxBodyBytes, Clock clock) {
+	/** @param onRateLimited called for every request refused by the rate limit (metrics) */
+	public RequestGuardFilter(int requestsPerMinute, long maxBodyBytes, Clock clock, Runnable onRateLimited) {
 		this.limiter = new FixedWindowRateLimiter(requestsPerMinute, clock);
 		this.maxBodyBytes = maxBodyBytes;
+		this.onRateLimited = onRateLimited;
 	}
 
 	@Override
@@ -42,6 +45,7 @@ public class RequestGuardFilter extends OncePerRequestFilter {
 	protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
 			throws ServletException, IOException {
 		if (!limiter.tryAcquire(request.getRemoteAddr())) {
+			onRateLimited.run();
 			response.setHeader(HttpHeaders.RETRY_AFTER, "60");
 			reject(response, HttpStatus.TOO_MANY_REQUESTS, "Too many requests, slow down");
 			return;

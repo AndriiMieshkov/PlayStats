@@ -1,6 +1,6 @@
 // Typed client for the PlayStats public API (no auth needed for stats and leaderboards).
 
-const API_URL: string = import.meta.env.VITE_API_URL ?? 'http://localhost:8080'
+export const API_URL: string = import.meta.env.VITE_API_URL ?? 'http://localhost:8080'
 
 export interface Game {
   slug: string
@@ -56,14 +56,41 @@ export interface Leaderboard {
   entries: LeaderboardEntry[]
 }
 
-async function get<T>(path: string, signal?: AbortSignal): Promise<T> {
-  const response = await fetch(API_URL + path, { signal })
+export class ApiError extends Error {
+  readonly status: number
+
+  constructor(status: number, message: string) {
+    super(message)
+    this.status = status
+  }
+}
+
+interface RequestOptions {
+  method?: 'GET' | 'POST' | 'DELETE'
+  body?: unknown
+  token?: string
+  signal?: AbortSignal
+}
+
+/** JSON request; errors carry the RFC 9457 `detail` from the API. */
+export async function request<T>(path: string, { method = 'GET', body, token, signal }: RequestOptions = {}): Promise<T> {
+  const headers: Record<string, string> = {}
+  if (body !== undefined) headers['Content-Type'] = 'application/json'
+  if (token) headers.Authorization = `Bearer ${token}`
+  const response = await fetch(API_URL + path, {
+    method,
+    headers,
+    body: body === undefined ? undefined : JSON.stringify(body),
+    signal,
+  })
   if (!response.ok) {
     const problem = await response.json().catch(() => null)
-    throw new Error(problem?.detail ?? `Request failed (${response.status})`)
+    throw new ApiError(response.status, problem?.detail ?? `Request failed (${response.status})`)
   }
-  return response.json() as Promise<T>
+  return (response.status === 204 ? undefined : await response.json()) as T
 }
+
+const get = <T,>(path: string, signal?: AbortSignal) => request<T>(path, { signal })
 
 export const getGames = (signal?: AbortSignal) => get<Game[]>('/api/games', signal)
 
@@ -72,6 +99,42 @@ export const getStats = (game: string, days: number, signal?: AbortSignal) =>
 
 export const getLeaderboard = (game: string, period: Period, signal?: AbortSignal) =>
   get<Leaderboard>(`/api/games/${encodeURIComponent(game)}/leaderboard?period=${period}&limit=10`, signal)
+
+export interface LiveScore {
+  username: string
+  score: number
+}
+
+export interface LiveActivity {
+  type: 'start' | 'finish' | 'quit'
+}
+
+export interface LiveHandlers {
+  score?: (data: LiveScore) => void
+  activity?: (data: LiveActivity) => void
+  leaderboard?: () => void
+}
+
+/**
+ * Live updates for one game over Server-Sent Events. The browser reconnects by itself after errors;
+ * onStatus reports whether the stream is currently open. Returns a function that closes it.
+ */
+export function watchGame(game: string, handlers: LiveHandlers, onStatus: (connected: boolean) => void): () => void {
+  if (typeof EventSource === 'undefined') return () => {}
+  const source = new EventSource(`${API_URL}/api/games/${encodeURIComponent(game)}/live`)
+  source.onopen = () => onStatus(true)
+  source.onerror = () => onStatus(false)
+  for (const [name, handler] of Object.entries(handlers)) {
+    source.addEventListener(name, (event) => {
+      try {
+        handler(JSON.parse((event as MessageEvent<string>).data))
+      } catch {
+        // ignore malformed events
+      }
+    })
+  }
+  return () => source.close()
+}
 
 /**
  * Pings /api/health until the server answers. Free hosting sleeps when idle, so the first request

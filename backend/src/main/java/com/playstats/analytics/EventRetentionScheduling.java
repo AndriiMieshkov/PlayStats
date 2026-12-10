@@ -4,7 +4,6 @@ import java.time.Instant;
 
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.scheduling.annotation.Scheduled;
 
 /**
@@ -13,7 +12,6 @@ import org.springframework.scheduling.annotation.Scheduled;
  * "on wake-up, then periodically" always catches up.
  */
 @Configuration
-@EnableScheduling
 @ConditionalOnProperty(prefix = "playstats.analytics", name = "cleanup-enabled", havingValue = "true",
 		matchIfMissing = true)
 public class EventRetentionScheduling {

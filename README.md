@@ -13,6 +13,7 @@ A mini-game platform with leaderboards and analytics. Players play small HTML5 g
 | 🎮 Games | https://playstats-games-one.vercel.app |
 | 📊 Dashboard | https://playstats-dashboard.vercel.app |
 | 📖 API docs | https://playstats-api.onrender.com/swagger-ui.html |
+| 🛡️ Admin panel | https://playstats-dashboard.vercel.app/admin (accounts with the admin role only; screenshot below) |
 
 The API runs on a free plan that sleeps when idle, so the first request can take up to a minute ("Waking the server…").
 
@@ -23,6 +24,10 @@ The API runs on a free plan that sleeps when idle, so the first request can take
 | Stack Tower | Memory Flip |
 |---|---|
 | ![Stack Tower game](docs/screenshots/stack-tower.jpg) | ![Memory Flip game](docs/screenshots/memory-flip.jpg) |
+
+**Admin panel:** server counters (accepted scores, rejected cheats by reason, rate-limit hits), database totals, open live streams and recent scores with their pace against the game's limit. Suspiciously fast scores are flagged, and removing one takes two clicks and writes an audit log line.
+
+![Admin panel with counters and recent scores, one flagged for review](docs/screenshots/admin.jpg)
 
 Deployment: [docs/DEPLOY.md](docs/DEPLOY.md) (Render + Neon + Vercel, all free tier).
 
@@ -35,6 +40,7 @@ Deployment: [docs/DEPLOY.md](docs/DEPLOY.md) (Render + Neon + Vercel, all free t
 | Dashboard | React 19, Vite, TypeScript, Recharts, Vitest |
 | Games | HTML5 canvas, vanilla JS modules, Aseprite pixel art, Web Audio synth |
 | Testing | JUnit 5, Testcontainers |
+| Observability | Spring Boot Actuator, Micrometer + Prometheus, structured JSON logs (ECS) with request ids |
 | DevOps | Docker, Docker Compose, GitHub Actions |
 | Hosting | Render (API, Docker), Neon (Postgres), Vercel (games, dashboard) |
 
@@ -50,12 +56,67 @@ All three are vanilla JS on a 144 px canvas with Aseprite pixel art and synthesi
 
 ## Features
 
-- Player accounts with JWT auth
+- Player accounts with JWT auth and roles (player / admin)
 - Score submission with server-side validation (rate limits, plausibility checks)
 - Global and weekly leaderboards
-- Gameplay analytics (start / finish / drop-off funnel)
-- Dashboard with plays per day, completion rate, drop-off funnel and top players ✅
-- OpenAPI / Swagger docs ✅
+- Gameplay analytics (start / finish / drop-off funnel) with data retention
+- Dashboard with plays per day, completion rate, drop-off funnel, top players and a live activity feed
+- **Live updates** over Server-Sent Events: leaderboards and dashboard stats refresh the moment someone plays
+- **Admin panel** for moderation (remove cheated scores) and server metrics
+- **Production readiness:** Prometheus metrics, JSON logs with request ids, audit log, health checks
+- OpenAPI / Swagger docs
+
+## How it works
+
+```mermaid
+flowchart LR
+  subgraph Vercel
+    G["Games<br/>HTML5 canvas, ES modules"]
+    D["Dashboard + /admin<br/>React, TypeScript"]
+  end
+  subgraph Render
+    A["Spring Boot API"]
+  end
+  DB[("Neon Postgres<br/>Flyway migrations")]
+  G -- "events, scores (JWT)" --> A
+  D -- "stats, leaderboards,<br/>admin (JWT + ADMIN role)" --> A
+  A -- "live updates (SSE)" --> G
+  A -- "live updates (SSE)" --> D
+  A <--> DB
+```
+
+**A scored game, end to end.** The browser never says how long a game took, so a faked request can't claim a long, slow game:
+
+```mermaid
+sequenceDiagram
+  participant G as Game (browser)
+  participant A as API
+  participant DB as Postgres
+  participant V as Live viewers
+  G->>A: POST /events {sessionId, type: start}
+  A->>DB: store start event (server time)
+  Note over G: player plays
+  G->>A: POST /events {type: finish}
+  G->>A: POST /scores {score, sessionId} + JWT
+  A->>DB: find this player's start event
+  A->>A: duration = now − start, check max score,<br/>min duration and points per second
+  A->>DB: save score (unique per session)
+  A-->>V: after commit: SSE "score" event
+```
+
+**Request pipeline** (each step is a class you can open): `ClientIpFilter` (visitor IP behind Cloudflare) → `RequestLoggingFilter` (request id, one log line per request) → CORS → `RequestGuardFilter` (per-IP rate limit, body size) → JWT check + roles → controller → service (business rules, endpoint limits) → repository → `GlobalExceptionHandler` (RFC 9457 errors).
+
+### Design decisions
+
+| Decision | Why | Trade-off |
+|---|---|---|
+| **The server measures play time** from the `start` event it stored | Anything a browser sends can be forged, so duration, player id and timing never come from the request | A patient cheater can still play slowly and submit a plausible score; limits make cheating bounded, and the admin panel flags scores close to the limit |
+| **Stats = daily rollups + recent raw events** | The database stays small (raw events kept 90 days) while every number stays exact, because rollup columns are only counts and sums | Distinct players can't be added across days, so that tile is blank for ranges that reach rolled-up days |
+| **JPA for CRUD, plain SQL (`JdbcClient`) for reporting** | Leaderboards and stats need `DISTINCT ON`, `FILTER` and CTEs, which are clearer in SQL than in an ORM | Two data-access styles, each used where it fits |
+| **Server-Sent Events, not WebSockets** for live updates | Traffic is one way (server → browser); SSE is plain HTTP, passes proxies and CORS like any GET, and `EventSource` reconnects by itself. Events go out after the database commit, from a background thread, so a slow viewer never delays a score | Subscribers live in memory, so it works for one API instance; several instances would need a shared channel such as Postgres `LISTEN/NOTIFY` |
+| **In-memory fixed-window rate limits** | Simple, fast and enough for one instance on a free plan | Counters reset on restart and aren't shared between instances (Redis would be the next step) |
+| **Roles in the signed JWT; admins named in `ADMIN_USERNAMES`** | No endpoint can grant a role, so a player account has no path to admin, and the admin list lives in the host's environment, not in Git | A role change takes effect at the next login (tokens last 60 minutes) |
+| **Metrics as Micrometer counters** | One source for both the admin panel and Prometheus (`/actuator/prometheus`) | Counters restart with the server; the panel says "since the server started" |
 
 ## Project structure
 
@@ -125,6 +186,13 @@ Interactive docs: **http://localhost:8080/swagger-ui.html** (OpenAPI JSON at `/v
 | GET | `/api/players/me/scores` | Bearer JWT | Best score per game + 20 most recent scores |
 | POST | `/api/games/{slug}/events` | optional | Record `{ sessionId, type: start\|progress\|finish\|quit, step? }` → 202 |
 | GET | `/api/games/{slug}/stats?days=30` | – | Sessions, completion rate, avg session length, unique players, plays per day, drop-off funnel (1–365 days) |
+| GET | `/api/games/{slug}/live` | – | Server-Sent Events: `score` {username, score}, `activity` {type}, `leaderboard` {} (≤ 5 open streams per IP) |
+| GET | `/api/admin/overview` | Admin | Totals, open live streams, counters since start: accepted scores, rejected scores per reason, rate-limit hits |
+| GET | `/api/admin/scores?game=&limit=50` | Admin | Recent scores with `pace` (points per second as a share of the game's limit) |
+| DELETE | `/api/admin/scores/{id}` | Admin | Remove a score (audit-logged) → 204 |
+| DELETE | `/api/admin/players/{id}/scores` | Admin | Remove all scores of a player (audit-logged) → `{ removed }` |
+| GET | `/actuator/health` | – | Health check used by Render |
+| GET | `/actuator/prometheus`, `/actuator/metrics` | Admin | Metrics for monitoring |
 
 The weekly leaderboard covers the current calendar week (Monday 00:00 UTC onward). Usernames are case-insensitive.
 
@@ -143,6 +211,14 @@ Each play stores only a handful of small rows (≈0.9 KB): the session's `start`
 
 A year of demo data shrinks from ~61k raw events to ~19k events + ~4k rollup rows (<1 MB), while the dashboard still shows the full year.
 
+## Production readiness
+
+- **Metrics** (Micrometer, Prometheus format at `/actuator/prometheus`, admin only): `playstats_scores_accepted_total{game}`, `playstats_scores_rejected_total{game,reason}` (`no_session`, `expired`, `over_max`, `too_short`, `too_fast`, `duplicate`), `playstats_rate_limited_total{limiter}`, `playstats_live_connections`, plus Spring's JVM, HTTP and connection-pool metrics.
+- **Structured logs:** with `LOG_FORMAT=ecs` (set on Render) every line is a JSON object. Each request gets an id (`X-Request-Id`, kept from the edge when well formed, otherwise generated), which is in the response header and on every log line written for that request. One line per API request records method, path, status and duration. Client IPs are not logged.
+- **Audit log:** moderation actions go to the `com.playstats.audit` logger with the admin, score, player and game as fields.
+- **Admin role:** `ADMIN_USERNAMES` (comma-separated) promotes those accounts at startup. Register the account first, then set the variable; Render restarts the service when it changes. The admin logs in at `/admin` on the dashboard; the token is kept in memory only.
+- **Health:** `/api/health` and `/actuator/health` (Render's health check), Flyway migrations on startup, Hibernate schema validation.
+
 ## Security
 
 | Threat | Protection |
@@ -151,7 +227,10 @@ A year of demo data shrinks from ~61k raw events to ~19k events + ~4k rollup row
 | Faked scores (DevTools, extensions, scripts) | Server-measured session time, one score per session, per-game plausibility limits, per-player rate limit. The player always comes from the token, never the request body |
 | Brute-force logins / bulk sign-ups | Per-IP limits on logins (`AUTH_MAX_LOGINS_PER_MINUTE`) and registrations; same response and timing for unknown users and wrong passwords |
 | Request floods | `RequestGuardFilter`: per-IP cap on all `/api` requests (`API_MAX_REQUESTS_PER_MINUTE`), 16 KB body limit, bodies without a length refused. Spoofed `X-Forwarded-For` entries are ignored (only the hop added by the trusted proxy counts) |
-| Cross-site requests | CORS allows only the listed front-end origins (`CORS_ALLOWED_ORIGINS`, `*` refused), GET/POST only. No cookies are used, so there is nothing for CSRF to ride on |
+| Cross-site requests | CORS allows only the listed front-end origins (`CORS_ALLOWED_ORIGINS`, `*` refused), GET/POST plus DELETE for admin moderation. No cookies are used, so there is nothing for CSRF to ride on |
+| Privilege escalation | Admin endpoints and metrics need the `ADMIN` role from the signed token; no API grants roles (admins come from `ADMIN_USERNAMES` in the host's environment). Tested: players get 403 |
+| Connection exhaustion | Live streams are capped at 200 in total and 5 per IP (429), time out after 15 minutes, and dead connections are dropped on the next send. Pages reload the leaderboard at most once a second and stats every 3 s however many events arrive, so spammed events can't turn viewers into a request flood |
+| Data leaks via live updates | Events carry only what leaderboards already show (username, score) or a bare event type; never session ids (which could be scored), emails or player ids. Tested |
 | XSS | React escapes output; the games escape API text before using `innerHTML`; no inline scripts, so a strict CSP can be applied |
 | Passwords | BCrypt; byte-length validated (BCrypt's 72-byte limit) |
 | Information leaks | RFC 9457 error bodies without stack traces or exception names; security headers (`nosniff`, `X-Frame-Options: DENY`, `no-store`) |

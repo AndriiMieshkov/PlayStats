@@ -14,7 +14,8 @@ import org.springframework.mock.web.MockHttpServletResponse;
 class RequestGuardFilterTest {
 
 	private final RequestGuardFilter filter = new RequestGuardFilter(3, 100,
-			Clock.fixed(Instant.parse("2026-01-01T00:00:00Z"), ZoneOffset.UTC));
+			Clock.fixed(Instant.parse("2026-01-01T00:00:00Z"), ZoneOffset.UTC), () -> {
+			});
 
 	@Test
 	void limitsRequestsPerClientIp() throws Exception {

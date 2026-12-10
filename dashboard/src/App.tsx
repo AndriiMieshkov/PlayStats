@@ -1,14 +1,21 @@
-import { useEffect, useState } from 'react'
-import { getGames, getStats, wakeServer, type Game, type Stats } from './api'
+import { useEffect, useRef, useState } from 'react'
+import { getGames, getStats, wakeServer, watchGame, type Game, type Stats } from './api'
 import { FunnelChart } from './components/FunnelChart'
 import { LeaderboardTable } from './components/LeaderboardTable'
+import { LiveFeed, type FeedItem } from './components/LiveFeed'
 import { PlaysChart } from './components/PlaysChart'
 import { StatTiles } from './components/StatTiles'
 import { ThemeContext, useThemeState, type ThemeChoice } from './theme'
+import { throttle } from './throttle'
 
 const RANGES = [7, 30, 90, 365] as const
 type Range = (typeof RANGES)[number]
 type ServerState = 'connecting' | 'waking' | 'up' | 'down'
+
+const FEED_SIZE = 8
+/** Live events trigger reloads at most this often, however many events arrive (bursts or spam). */
+const LEADERBOARD_RELOAD_MS = 1000
+const STATS_RELOAD_MS = 3000
 
 const THEMES: { value: ThemeChoice; label: string }[] = [
   { value: 'system', label: 'Auto' },
@@ -31,6 +38,12 @@ export default function App() {
   const [days, setDays] = useState<Range>(() => readUrlState().days)
   const [stats, setStats] = useState<Stats | null>(null)
   const [error, setError] = useState<string | null>(null)
+  // Live updates: bumping a version reloads stats / the leaderboard
+  const [statsVersion, setStatsVersion] = useState(0)
+  const [leaderboardVersion, setLeaderboardVersion] = useState(0)
+  const [feed, setFeed] = useState<FeedItem[]>([])
+  const [live, setLive] = useState(false)
+  const nextFeedId = useRef(0)
   // The response echoes its game and range, so a mismatch means a newer request is in flight
   const loading = stats !== null && (stats.game !== game || stats.days !== days)
 
@@ -49,6 +62,36 @@ export default function App() {
   }, [])
 
   useEffect(() => {
+    if (!game || server !== 'up') return
+    const reloadStats = throttle(() => setStatsVersion((v) => v + 1), STATS_RELOAD_MS)
+    const reloadLeaderboard = throttle(() => setLeaderboardVersion((v) => v + 1), LEADERBOARD_RELOAD_MS)
+    const addToFeed = (item: Pick<FeedItem, 'kind' | 'data'>) =>
+      setFeed((items) => [{ ...item, game, id: nextFeedId.current++, at: new Date() } as FeedItem, ...items].slice(0, FEED_SIZE))
+
+    const stop = watchGame(
+      game,
+      {
+        score: (data) => {
+          addToFeed({ kind: 'score', data })
+          reloadLeaderboard()
+        },
+        activity: (data) => {
+          addToFeed({ kind: 'activity', data })
+          reloadStats()
+        },
+        leaderboard: reloadLeaderboard,
+      },
+      setLive,
+    )
+    return () => {
+      stop()
+      reloadStats.cancel()
+      reloadLeaderboard.cancel()
+      setLive(false)
+    }
+  }, [game, server])
+
+  useEffect(() => {
     if (!game) return
     const params = new URLSearchParams({ game, days: String(days) })
     window.history.replaceState(null, '', `?${params}`)
@@ -64,7 +107,7 @@ export default function App() {
         if (e.name !== 'AbortError') setError(e.message)
       })
     return () => controller.abort()
-  }, [game, days])
+  }, [game, days, statsVersion])
 
   return (
     <ThemeContext.Provider value={theme.resolved}>
@@ -121,7 +164,10 @@ export default function App() {
               <PlaysChart data={stats.playsPerDay} />
               <FunnelChart data={stats.funnel} />
             </div>
-            <LeaderboardTable game={game} />
+            <div className="grid">
+              <LeaderboardTable game={game} refreshKey={leaderboardVersion} />
+              <LiveFeed items={feed.filter((item) => item.game === game)} connected={live} />
+            </div>
           </main>
         )}
 

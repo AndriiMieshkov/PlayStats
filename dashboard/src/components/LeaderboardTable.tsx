@@ -7,7 +7,8 @@ const PERIODS: { value: Period; label: string }[] = [
   { value: 'week', label: 'This week' },
 ]
 
-export function LeaderboardTable({ game }: { game: string }) {
+/** @param refreshKey changes when a live update says the leaderboard changed */
+export function LeaderboardTable({ game, refreshKey = 0 }: { game: string; refreshKey?: number }) {
   const [period, setPeriod] = useState<Period>('all')
   const [board, setBoard] = useState<Leaderboard | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -23,7 +24,7 @@ export function LeaderboardTable({ game }: { game: string }) {
         if (e.name !== 'AbortError') setError(e.message)
       })
     return () => controller.abort()
-  }, [game, period])
+  }, [game, period, refreshKey])
 
   return (
     <section className="card">

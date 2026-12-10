@@ -4,6 +4,7 @@
 //   const session = startSession('stack-tower');   // sends "start"
 //   session.progress(2);                            // level/stage reached
 //   const result = await session.finish(score);    // sends "finish", submits score if logged in
+//   const stop = watchGame('stack-tower', { score: (e) => … });  // live updates (Server-Sent Events)
 //
 // Analytics calls never throw: a game must keep working when the server is down or asleep.
 
@@ -143,6 +144,29 @@ export const getGames = () => request('/api/games');
 /** @param {'all'|'week'} period */
 export const getLeaderboard = (game, period = 'all', limit = 10) =>
   request(`/api/games/${encodeURIComponent(game)}/leaderboard?period=${period}&limit=${limit}`);
+
+// ---------- live updates ----------
+
+/**
+ * Subscribes to a game's live events (Server-Sent Events): `score` {username, score}, `activity` {type} and
+ * `leaderboard` {}. The browser reconnects by itself after errors; onStatus(connected) reports the state.
+ * @param {Record<string, (data: object) => void>} handlers by event name
+ * @returns {() => void} closes the stream
+ */
+export function watchGame(game, handlers, onStatus = () => {}) {
+  if (typeof EventSource === 'undefined') return () => {};
+  const source = new EventSource(`${API_URL}/api/games/${encodeURIComponent(game)}/live`);
+  source.onopen = () => onStatus(true);
+  source.onerror = () => onStatus(false);
+  for (const [name, handler] of Object.entries(handlers)) {
+    source.addEventListener(name, (event) => {
+      let data;
+      try { data = JSON.parse(event.data); } catch { return; } // ignore malformed events
+      handler(data);
+    });
+  }
+  return () => source.close();
+}
 
 // ---------- play sessions ----------
 

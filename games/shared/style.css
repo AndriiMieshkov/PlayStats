@@ -170,6 +170,12 @@ a { color: var(--accent); }
 }
 
 .board li.me { color: var(--accent); }
+
+/* Shown while the live-updates stream is connected */
+.live { float: right; color: var(--good); font-size: 8px; }
+.live::before { content: '\25CF  '; animation: blink 2s steps(2, start) infinite; }
+@keyframes blink { to { visibility: hidden; } }
+@media (prefers-reduced-motion: reduce) { .live::before { animation: none; } }
 .board li.empty { display: block; color: var(--muted); }
 .board .rank { color: var(--muted); }
 .board .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

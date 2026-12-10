@@ -15,6 +15,8 @@ import org.springframework.http.HttpMethod;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
+import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
@@ -33,31 +35,38 @@ import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import com.playstats.auth.JwtProperties;
 import com.playstats.auth.TokenService;
 import com.playstats.common.ClientIpFilter;
+import com.playstats.common.PlayStatsMetrics;
 import com.playstats.common.RequestGuardFilter;
 import com.playstats.common.RequestGuardProperties;
+import com.playstats.common.RequestLoggingFilter;
+import com.playstats.player.Role;
 
 @Configuration
 public class SecurityConfig {
 
 	@Bean
-	SecurityFilterChain securityFilterChain(HttpSecurity http, RequestGuardProperties guard) throws Exception {
+	SecurityFilterChain securityFilterChain(HttpSecurity http, RequestGuardProperties guard, PlayStatsMetrics metrics)
+			throws Exception {
 		http
 			// Runs after CORS so even a 429 carries CORS headers the browser can read.
 			// Created here (not as a @Bean) so Spring Boot doesn't also register it as a servlet filter.
-			.addFilterAfter(new RequestGuardFilter(guard.requestsPerMinute(), guard.maxBodyBytes(), Clock.systemUTC()),
-					CorsFilter.class)
+			.addFilterAfter(new RequestGuardFilter(guard.requestsPerMinute(), guard.maxBodyBytes(), Clock.systemUTC(),
+					() -> metrics.rateLimited("requests")), CorsFilter.class)
 			.csrf(csrf -> csrf.disable()) // stateless API with bearer tokens, no cookies
 			.cors(Customizer.withDefaults())
 			.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 			.authorizeHttpRequests(auth -> auth
 				.requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login").permitAll()
-				.requestMatchers(HttpMethod.GET, "/api/games", "/api/games/*/leaderboard", "/api/games/*/stats")
+				.requestMatchers(HttpMethod.GET, "/api/games", "/api/games/*/leaderboard", "/api/games/*/stats",
+						"/api/games/*/live")
 				.permitAll()
 				.requestMatchers(HttpMethod.POST, "/api/games/*/events").permitAll()
 				.requestMatchers("/api/health", "/actuator/health/**", "/error").permitAll()
 				.requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
+				// Moderation and operational metrics (/actuator/metrics, /actuator/prometheus)
+				.requestMatchers("/api/admin/**", "/actuator/**").hasRole(Role.ADMIN.name())
 				.anyRequest().authenticated())
-			.oauth2ResourceServer(oauth2 -> oauth2.jwt(Customizer.withDefaults()));
+			.oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt -> jwt.jwtAuthenticationConverter(rolesFromToken())));
 		return http.build();
 	}
 
@@ -68,6 +77,24 @@ public class SecurityConfig {
 		FilterRegistrationBean<ClientIpFilter> registration = new FilterRegistrationBean<>(new ClientIpFilter(header, debug));
 		registration.setOrder(Ordered.HIGHEST_PRECEDENCE);
 		return registration;
+	}
+
+	/** Request id + one log line per API request; runs right after ClientIpFilter. */
+	@Bean
+	FilterRegistrationBean<RequestLoggingFilter> requestLoggingFilter() {
+		FilterRegistrationBean<RequestLoggingFilter> registration = new FilterRegistrationBean<>(new RequestLoggingFilter());
+		registration.setOrder(Ordered.HIGHEST_PRECEDENCE + 1);
+		return registration;
+	}
+
+	/** The JWT "roles" claim (e.g. ["ADMIN"]) becomes ROLE_ADMIN, used by hasRole(...). */
+	private static JwtAuthenticationConverter rolesFromToken() {
+		JwtGrantedAuthoritiesConverter authorities = new JwtGrantedAuthoritiesConverter();
+		authorities.setAuthoritiesClaimName(TokenService.ROLES_CLAIM);
+		authorities.setAuthorityPrefix("ROLE_");
+		JwtAuthenticationConverter converter = new JwtAuthenticationConverter();
+		converter.setJwtGrantedAuthoritiesConverter(authorities);
+		return converter;
 	}
 
 	@Bean
@@ -102,9 +129,9 @@ public class SecurityConfig {
 		}
 		CorsConfiguration config = new CorsConfiguration();
 		config.setAllowedOrigins(origins);
-		config.setAllowedMethods(List.of("GET", "POST", "OPTIONS"));
+		config.setAllowedMethods(List.of("GET", "POST", "DELETE", "OPTIONS")); // DELETE: admin moderation
 		config.setAllowedHeaders(List.of("Authorization", "Content-Type"));
-		config.setExposedHeaders(List.of("Retry-After"));
+		config.setExposedHeaders(List.of("Retry-After", RequestLoggingFilter.HEADER));
 		config.setMaxAge(3600L);
 		UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
 		source.registerCorsConfiguration("/api/**", config);

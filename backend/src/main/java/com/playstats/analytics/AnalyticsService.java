@@ -8,6 +8,7 @@ import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,6 +23,7 @@ import com.playstats.common.NotFoundException;
 import com.playstats.common.RateLimitExceededException;
 import com.playstats.game.Game;
 import com.playstats.game.GameRepository;
+import com.playstats.live.LiveEvent;
 
 @Service
 public class AnalyticsService {
@@ -34,14 +36,16 @@ public class AnalyticsService {
 	private final GameRepository gameRepository;
 	private final AnalyticsProperties properties;
 	private final FixedWindowRateLimiter rateLimiter;
+	private final ApplicationEventPublisher events;
 
 	public AnalyticsService(EventRepository eventRepository, StatsRepository statsRepository,
-			GameRepository gameRepository, AnalyticsProperties properties) {
+			GameRepository gameRepository, AnalyticsProperties properties, ApplicationEventPublisher events) {
 		this.eventRepository = eventRepository;
 		this.statsRepository = statsRepository;
 		this.gameRepository = gameRepository;
 		this.properties = properties;
 		this.rateLimiter = new FixedWindowRateLimiter(properties.maxEventsPerMinute(), Clock.systemUTC());
+		this.events = events;
 	}
 
 	/**
@@ -51,10 +55,15 @@ public class AnalyticsService {
 	@Transactional
 	public void record(String gameSlug, EventRequest request, Long playerId, String clientIp) {
 		if (!rateLimiter.tryAcquire(clientIp)) {
-			throw new RateLimitExceededException("Too many events, slow down", Duration.ofMinutes(1));
+			throw new RateLimitExceededException("events", "Too many events, slow down", Duration.ofMinutes(1));
 		}
 		Game game = findGame(gameSlug);
-		eventRepository.insertIfNew(game.getId(), playerId, request.sessionId(), request.type(), request.step());
+		int inserted = eventRepository.insertIfNew(game.getId(), playerId, request.sessionId(), request.type(),
+				request.step());
+		// Progress steps would be noise for live viewers; resent events (inserted = 0) are not news
+		if (inserted > 0 && !Event.PROGRESS.equals(request.type())) {
+			events.publishEvent(LiveEvent.activity(game.getSlug(), request.type()));
+		}
 	}
 
 	@Transactional(readOnly = true)

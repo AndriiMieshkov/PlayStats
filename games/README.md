@@ -25,8 +25,8 @@ The games must be opened via `http://localhost:5500`, which is in `CORS_ALLOWED_
 ```
 config.js                 API base URL
 index.html                game hub
-shared/playstats-sdk.js   auth, play sessions (events + score submission), leaderboards
-shared/ui.js              login box, leaderboard panel, "waking the server" banner
+shared/playstats-sdk.js   auth, play sessions (events + score submission), leaderboards, live updates (watchGame)
+shared/ui.js              login box, live leaderboard panel, "waking the server" banner
 shared/pixel.js           low-res canvas + offscreen canvas helpers
 shared/game-page.js       page plumbing every game shares: account, leaderboard, sound toggle, session, result overlay
 shared/assets.js          sprite-sheet loader (Aseprite exports)
