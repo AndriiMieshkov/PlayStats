@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
+import com.playstats.puzzle.RejectedSolutionException;
 import com.playstats.score.ImplausibleScoreException;
 
 /** Maps exceptions to RFC 9457 problem-detail JSON responses. */
@@ -69,6 +70,11 @@ public class GlobalExceptionHandler {
 
 	@ExceptionHandler(ImplausibleScoreException.class)
 	ProblemDetail handleImplausibleScore(ImplausibleScoreException ex) {
+		return ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_CONTENT, ex.getMessage());
+	}
+
+	@ExceptionHandler(RejectedSolutionException.class)
+	ProblemDetail handleRejectedSolution(RejectedSolutionException ex) {
 		return ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_CONTENT, ex.getMessage());
 	}
 

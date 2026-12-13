@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { afterEach, it } from 'node:test';
-import { watchGame } from './playstats-sdk.js';
+import { startSession, watchGame } from './playstats-sdk.js';
 
 /** Minimal stand-in for the browser's EventSource. */
 class FakeEventSource {
@@ -22,8 +22,11 @@ class FakeEventSource {
   }
 }
 
+const realFetch = globalThis.fetch;
+
 afterEach(() => {
   delete globalThis.EventSource;
+  globalThis.fetch = realFetch;
 });
 
 it('watchGame delivers parsed events and reports the connection state', () => {
@@ -49,4 +52,33 @@ it('watchGame is a no-op where EventSource is missing', () => {
   const stop = watchGame('stack-tower', {});
   assert.equal(typeof stop, 'function');
   stop();
+});
+
+it('Queen Bees boards are requested after the start event, for this session', async () => {
+  const calls = [];
+  globalThis.fetch = async (url, init) => {
+    calls.push({ url, method: init.method, body: init.body && JSON.parse(init.body) });
+    const body = url.endsWith('/solution') ? { points: 700, runComplete: false } : { board: 1, size: 6 };
+    return new Response(JSON.stringify(body), { status: 200 });
+  };
+  const session = startSession('queen-bees');
+
+  assert.deepEqual(await session.board(1), { board: 1, size: 6 });
+  assert.equal((await session.solveBoard(1, [1, 3, 5, 0, 2, 4])).points, 700);
+
+  const [start, board, solution] = calls;
+  assert.equal(start.body.type, 'start');
+  const path = `/api/games/queen-bees/sessions/${start.body.sessionId}/boards/1`;
+  assert.ok(board.url.endsWith(path), board.url);
+  assert.equal(board.method, 'POST');
+  assert.ok(solution.url.endsWith(`${path}/solution`));
+  assert.deepEqual(solution.body, { queens: [1, 3, 5, 0, 2, 4] });
+});
+
+it('Queen Bees board errors reach the game', async () => {
+  globalThis.fetch = async (url) => (url.endsWith('/events')
+    ? new Response(null, { status: 202 })
+    : new Response(JSON.stringify({ detail: 'Solve board 1 first' }), { status: 409 }));
+  const session = startSession('queen-bees');
+  await assert.rejects(session.board(2), { status: 409, detail: 'Solve board 1 first' });
 });

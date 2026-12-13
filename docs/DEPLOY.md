@@ -75,7 +75,7 @@ CORS_ALLOWED_ORIGINS=https://playstats-games.vercel.app,https://playstats-dashbo
   scripts/security-smoke-test.sh https://<api>.onrender.com https://playstats-games.vercel.app
   ```
 
-  It creates one throwaway account and checks forged tokens, faked scores, malformed bodies, CORS and login brute force, admin-role abuse (20 checks). Add `FLOOD=1` to also test request throttling.
+  It creates one throwaway account and checks forged tokens, faked scores, faked Queen Bees results, malformed bodies, CORS and login brute force, admin-role abuse (23 checks). Add `FLOOD=1` to also test request throttling.
 
 ## Optional: demo data
 

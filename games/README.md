@@ -7,8 +7,15 @@ Static HTML5 pixel games. No build step: plain ES modules served as files.
 | Stack Tower | `stack-tower/` | blocks placed | every 5 blocks |
 | Memory Flip | `memory-flip/` | `max(200, 5000 − 50·seconds − 50·misses)` | each pair found |
 | Hive Mind | `hive-mind/` | nectar collected in 7 days (meadow holds 900) | each day |
+| Queen Bees | `queen-bees/` | per board `max(base/4, base − 5·seconds)`, base 1000/1500/2000; **computed by the server** | each board solved |
 
 **Hive Mind and the Bees Algorithm** (`hive-mind/logic.js`): the meadow is a sum of flower patches whose nectar drops as bees harvest them. The rival hive runs the Bees Algorithm with 5 bees a day: 2 scouts sample random spots; the best known site gets 2 foragers and the next best 1, each searching a neighbourhood around the site; a site that doesn't improve has its neighbourhood shrunk (×0.6) and is abandoned after 2 such days. Everything is seeded (`createRng`) so tests are reproducible; they check the configuration, site moves, shrinking/abandonment, exploitation of a found patch and that it beats random search.
+
+**Queen Bees and server-made puzzles**: one queen per row, column and flower bed, none touching. Unlike the other games, the boards come from the API (`backend/…/puzzle/`), so the browser never has the answer:
+
+1. `QueensGenerator` plants a random valid placement (backtracking, queens in neighbouring rows ≥ 2 columns apart), grows one flower bed from each queen with a randomised flood fill, then asks `QueensSolver` for a second solution. While there is one, it hands a cell where that solution's queen sits to a neighbouring bed (keeping beds connected), which breaks it without touching the planted solution. Boards with more than one single-cell bed are thrown away (free queens). An 8×8 board takes a few milliseconds.
+2. The game asks for board n with `session.board(n)`, and sends the finished placement with `session.solveBoard(n, queens)`. The server checks the rules, times the board from when it issued it and returns the points; after board 3, `finish(totalPoints)` saves the run, and the server only accepts that exact score.
+3. `queen-bees/logic.js` only highlights broken rules (red queens) and submits once the board is complete and valid.
 
 ## Run locally
 
@@ -51,7 +58,7 @@ hub.js                    game hub page script
 
 3. Add it to `PLAYABLE` in `hub.js`.
 
-Keep the scoring within the game's server-side limits (max score, minimum session length, max points per second), or honest scores will be rejected.
+Keep the scoring within the game's server-side limits (max score, minimum session length, max points per second), or honest scores will be rejected. If the server can compute a game's score itself (like Queen Bees), implement `ScoreVerifier` in the backend: the submitted score must then match it exactly.
 
 Scores are tied to the session: `startSession` sends the `start` event, and `finish` submits `{ score, sessionId }`. The server measures the play time from that start event, so a game never sends a duration. Each session can be scored once.
 
@@ -76,6 +83,7 @@ sfx.play('flip');
 | Memory Flip | flip → `flip` (noise swish + tick), pair → `match` (rising chirp), wrong pair → `mismatch` (low buzz), Play → `button` |
 | Stack Tower | drop → `place` (thud), perfect drops in a row → `combo-1`…`combo-4` (arpeggio, a minor third higher each time), missed block → `miss` (falling whoop), Play → `button` |
 | Hive Mind | send a bee → `buzz`, bee collects nectar → `nectar` (plink), finds nothing → `empty`, Play → `button` (the rival's bees are silent) |
+| Queen Bees | queen → `queen` (buzz + chirp), queen breaking a rule → `clash` (low buzz), mark → `mark` (tick), board solved → `solved` (rising arpeggio), Play → `button` |
 
 ## Art (Aseprite)
 
@@ -83,7 +91,7 @@ Sprites are made in [Aseprite](https://www.aseprite.org) and exported to sprite 
 
 ```
 art/palette.gpl            32-colour palette shared by all games (load it in Aseprite: Palette > Load)
-art/*.aseprite             editable sources (memory-*, sparkle, hive-*, favicon)
+art/*.aseprite             editable sources (memory-*, sparkle, hive-*, queen-bees, favicon)
 art/scripts/lib.lua        mask-to-pixel-art helpers: 1px outline + 3-tone shading lit from the top-left
 art/scripts/<game>.lua     generate each game's .aseprite files
 art/generate.sh            re-create the .aseprite files from the scripts (overwrites hand edits)
@@ -97,4 +105,4 @@ shared/assets.js           loadAtlas(name) → atlas.draw(ctx, 'memory-icons/hea
 
 **Adding sprites to a script:** describe the shape as a mask (`#`, `%`, `+` = shaded materials mapped to colour ramps, any palette letter = that exact colour, `.` = empty) and call `lib.shade(...)`; the outline and lighting are added automatically, so sprites stay consistent.
 
-Sizes: Memory Flip icons 16×16 on 30×38 cards, sparkle 9×9 (4 frames, 80 ms). Hive Mind bees 12×10 (2-frame wings; player yellow, rival lavender), hives 22×20, flowers and honey drop 7×9, grass tile 16×16. Games draw on a 144 px wide canvas scaled up with `image-rendering: pixelated`.
+Sizes: Memory Flip icons 16×16 on 30×38 cards, sparkle 9×9 (4 frames, 80 ms). Hive Mind bees 12×10 (2-frame wings; player yellow, rival lavender), hives 22×20, flowers and honey drop 7×9, grass tile 16×16. Queen Bees queen 15×12 (normal and red "clash" frame). Games draw on a 144 px wide canvas (Queen Bees: 144×144) scaled up with `image-rendering: pixelated`.

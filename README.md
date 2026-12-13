@@ -17,13 +17,17 @@ A mini-game platform with leaderboards and analytics. Players play small HTML5 g
 
 The API runs on a free plan that sleeps when idle, so the first request can take up to a minute ("Waking the server…").
 
-| Dashboard | Hive Mind |
+| Dashboard | Queen Bees |
 |---|---|
-| ![Analytics dashboard](docs/screenshots/dashboard.jpg) | ![Hive Mind game with the rival's search areas shown](docs/screenshots/hive-mind.jpg) |
+| ![Analytics dashboard](docs/screenshots/dashboard.jpg) | ![Queen Bees: a server-generated 8×8 board with queens and marks](docs/screenshots/queen-bees.jpg) |
 
-| Stack Tower | Memory Flip |
+| Hive Mind | Stack Tower |
 |---|---|
-| ![Stack Tower game](docs/screenshots/stack-tower.jpg) | ![Memory Flip game](docs/screenshots/memory-flip.jpg) |
+| ![Hive Mind game with the rival's search areas shown](docs/screenshots/hive-mind.jpg) | ![Stack Tower game](docs/screenshots/stack-tower.jpg) |
+
+| Memory Flip | |
+|---|---|
+| ![Memory Flip game](docs/screenshots/memory-flip.jpg) | |
 
 **Admin panel:** server counters (accepted scores, rejected cheats by reason, rate-limit hits), database totals, open live streams and recent scores with their pace against the game's limit. Suspiciously fast scores are flagged, and removing one takes two clicks and writes an audit log line.
 
@@ -48,16 +52,18 @@ Deployment: [docs/DEPLOY.md](docs/DEPLOY.md) (Render + Neon + Vercel, all free t
 
 | Game | Idea |
 |------|------|
+| **Queen Bees** | A logic puzzle (one-star Star Battle): one queen per row, column and flower bed, none touching. **The server generates every board** with exactly one solution (plant a solution, grow regions around it, then repair regions until a backtracking solver finds no second solution), checks and times each answer, and computes the score; the answer never reaches the browser. 3 boards per run: 6×6, 7×7, 8×8. |
 | **Hive Mind** | Out-forage a rival hive driven by the **Bees Algorithm** (Pham et al., 2005): scouts, elite/selected sites, neighbourhood shrinking and site abandonment on a meadow that depletes as bees harvest it. A toggle draws the algorithm's search areas live. The algorithm is tested to beat random search by >1.5× and to drain most of a rich patch once found. |
 | **Stack Tower** | Timing game: drop sliding blocks; overhangs are cut, perfect drops build a combo. |
 | **Memory Flip** | Find 8 pairs fast with few misses. |
 
-All three are vanilla JS on a 144 px canvas with Aseprite pixel art and synthesised 8-bit sounds (no engine, no audio files).
+All four are vanilla JS on a 144 px canvas with Aseprite pixel art and synthesised 8-bit sounds (no engine, no audio files).
 
 ## Features
 
 - Player accounts with JWT auth and roles (player / admin)
 - Score submission with server-side validation (rate limits, plausibility checks)
+- **Server-authoritative puzzle game:** boards generated on the server with a guaranteed unique solution; the server checks, times and scores them
 - Global and weekly leaderboards
 - Gameplay analytics (start / finish / drop-off funnel) with data retention
 - Dashboard with plays per day, completion rate, drop-off funnel, top players and a live activity feed
@@ -111,6 +117,7 @@ sequenceDiagram
 | Decision | Why | Trade-off |
 |---|---|---|
 | **The server measures play time** from the `start` event it stored | Anything a browser sends can be forged, so duration, player id and timing never come from the request | A patient cheater can still play slowly and submit a plausible score; limits make cheating bounded, and the admin panel flags scores close to the limit |
+| **Queen Bees is played against the server**: it issues each board, keeps the answer, checks and times solutions and computes the score (`ScoreVerifier`) | For a puzzle, plausibility limits aren't enough: a typed-in score would look like a fast solve. Now a score can only come from boards the server saw solved, and reloading returns the same board with the same clock | Needs the server to play (other games work offline); a script that solves boards and waits like a person can still score well, which is true of any puzzle site |
 | **Stats = daily rollups + recent raw events** | The database stays small (raw events kept 90 days) while every number stays exact, because rollup columns are only counts and sums | Distinct players can't be added across days, so that tile is blank for ranges that reach rolled-up days |
 | **JPA for CRUD, plain SQL (`JdbcClient`) for reporting** | Leaderboards and stats need `DISTINCT ON`, `FILTER` and CTEs, which are clearer in SQL than in an ORM | Two data-access styles, each used where it fits |
 | **Server-Sent Events, not WebSockets** for live updates | Traffic is one way (server → browser); SSE is plain HTTP, passes proxies and CORS like any GET, and `EventSource` reconnects by itself. Events go out after the database commit, from a background thread, so a slow viewer never delays a score | Subscribers live in memory, so it works for one API instance; several instances would need a shared channel such as Postgres `LISTEN/NOTIFY` |
@@ -185,6 +192,8 @@ Interactive docs: **http://localhost:8080/swagger-ui.html** (OpenAPI JSON at `/v
 | GET | `/api/games/{slug}/leaderboard?period=all\|week&limit=10` | – | Each player's best score, ranked (ties → earliest) |
 | GET | `/api/players/me/scores` | Bearer JWT | Best score per game + 20 most recent scores |
 | POST | `/api/games/{slug}/events` | optional | Record `{ sessionId, type: start\|progress\|finish\|quit, step? }` → 202 |
+| POST | `/api/games/queen-bees/sessions/{sessionId}/boards/{n}` | optional | Board n (1–3) of the run: `{ board, boards, size, regions }`, never the solution. Board n needs board n−1 solved; asking again returns the same board |
+| POST | `/api/games/queen-bees/sessions/{sessionId}/boards/{n}/solution` | optional | Submit `{ queens }` (column per row) → `{ points, timeMs, totalPoints, runComplete }`; 422 if wrong or faster than 3 s, 409 after 10 wrong answers |
 | GET | `/api/games/{slug}/stats?days=30` | – | Sessions, completion rate, avg session length, unique players, plays per day, drop-off funnel (1–365 days) |
 | GET | `/api/games/{slug}/live` | – | Server-Sent Events: `score` {username, score}, `activity` {type}, `leaderboard` {} (≤ 5 open streams per IP) |
 | GET | `/api/admin/overview` | Admin | Totals, open live streams, counters since start: accepted scores, rejected scores per reason, rate-limit hits |
@@ -198,7 +207,7 @@ The weekly leaderboard covers the current calendar week (Monday 00:00 UTC onward
 
 Analytics events work for anonymous players too; a bearer token links them to the player. A play session is all events with the same `sessionId` (a UUID the game generates). `progress` events carry the level/stage reached and drive the funnel. Events are limited to `EVENTS_MAX_PER_MINUTE` per client IP.
 
-Score submissions are checked server-side. A score must reference a play session whose `start` event the server recorded; the server measures the session length itself (the client never reports a duration), and each session can be scored once (409). The score is then checked against the game's max score, minimum session length and max points-per-second rate (422 if violated). Each player is limited to `SCORES_MAX_PER_MINUTE` submissions per minute (429 with `Retry-After`).
+Score submissions are checked server-side. A score must reference a play session whose `start` event the server recorded; the server measures the session length itself (the client never reports a duration), and each session can be scored once (409). The score is then checked against the game's max score, minimum session length and max points-per-second rate (422 if violated). Each player is limited to `SCORES_MAX_PER_MINUTE` submissions per minute (429 with `Retry-After`). For Queen Bees the score must also equal the points of the boards the server saw solved in that session (422 otherwise).
 
 ## Data retention
 
@@ -209,11 +218,13 @@ Each play stores only a handful of small rows (≈0.9 KB): the session's `start`
 - **Stats stay exact.** Whole sessions move at once and every rollup column is a count or a sum, so stats = rollups + raw events, before, during and after a cleanup (`EventRetentionIntegrationTest` asserts identical stats). Distinct players can't be summed across days, so `uniquePlayers` is `null` for ranges that reach into rolled-up days.
 - **Safe to run anywhere.** Batches of 5,000 sessions, each summarise-and-delete in one transaction, guarded by a Postgres advisory lock so parallel instances never double count.
 
+Queen Bees boards are deleted 2 days after they were issued (a run can only be scored within 24 h).
+
 A year of demo data shrinks from ~61k raw events to ~19k events + ~4k rollup rows (<1 MB), while the dashboard still shows the full year.
 
 ## Production readiness
 
-- **Metrics** (Micrometer, Prometheus format at `/actuator/prometheus`, admin only): `playstats_scores_accepted_total{game}`, `playstats_scores_rejected_total{game,reason}` (`no_session`, `expired`, `over_max`, `too_short`, `too_fast`, `duplicate`), `playstats_rate_limited_total{limiter}`, `playstats_live_connections`, plus Spring's JVM, HTTP and connection-pool metrics.
+- **Metrics** (Micrometer, Prometheus format at `/actuator/prometheus`, admin only): `playstats_scores_accepted_total{game}`, `playstats_scores_rejected_total{game,reason}` (`no_session`, `expired`, `over_max`, `too_short`, `too_fast`, `unsolved`, `mismatch`, `duplicate`), `playstats_puzzles_total{outcome}` (Queen Bees boards `issued`, `solved`, `wrong`, `too_fast`), `playstats_rate_limited_total{limiter}`, `playstats_live_connections`, plus Spring's JVM, HTTP and connection-pool metrics.
 - **Structured logs:** with `LOG_FORMAT=ecs` (set on Render) every line is a JSON object. Each request gets an id (`X-Request-Id`, kept from the edge when well formed, otherwise generated), which is in the response header and on every log line written for that request. One line per API request records method, path, status and duration. Client IPs are not logged.
 - **Audit log:** moderation actions go to the `com.playstats.audit` logger with the admin, score, player and game as fields.
 - **Admin role:** `ADMIN_USERNAMES` (comma-separated) promotes those accounts at startup. Register the account first, then set the variable; Render restarts the service when it changes. The admin logs in at `/admin` on the dashboard; the token is kept in memory only.
@@ -225,6 +236,7 @@ A year of demo data shrinks from ~61k raw events to ~19k events + ~4k rollup row
 |--------|------------|
 | Forged or tampered tokens | HS256-signed JWTs; signature, expiry and issuer verified on every request. `alg: none`, edited payloads and other secrets are rejected (tested in `FakeRequestsTest`) |
 | Faked scores (DevTools, extensions, scripts) | Server-measured session time, one score per session, per-game plausibility limits, per-player rate limit. The player always comes from the token, never the request body |
+| Faked puzzle results | Queen Bees boards come from the server, which keeps the answer: scores must match the boards it saw solved, a reload returns the same board and clock, wrong answers are capped at 10 per board and a solve under 3 s is refused |
 | Brute-force logins / bulk sign-ups | Per-IP limits on logins (`AUTH_MAX_LOGINS_PER_MINUTE`) and registrations; same response and timing for unknown users and wrong passwords |
 | Request floods | `RequestGuardFilter`: per-IP cap on all `/api` requests (`API_MAX_REQUESTS_PER_MINUTE`), 16 KB body limit, bodies without a length refused. Spoofed `X-Forwarded-For` entries are ignored (only the hop added by the trusted proxy counts) |
 | Cross-site requests | CORS allows only the listed front-end origins (`CORS_ALLOWED_ORIGINS`, `*` refused), GET/POST plus DELETE for admin moderation. No cookies are used, so there is nothing for CSRF to ride on |

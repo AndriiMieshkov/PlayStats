@@ -159,11 +159,24 @@ class FakeRequestsTest {
 
 	@Test
 	void injectionInPathIsJustAnUnknownGame() throws Exception {
+		Integer before = jdbcTemplate.queryForObject("SELECT count(*) FROM games", Integer.class);
 		mockMvc.perform(get("/api/games/{slug}/leaderboard", "x' OR '1'='1"))
 			.andExpect(status().isNotFound())
 			.andExpect(jsonPath("$.detail").value("Game not found: x' OR '1'='1"));
 		Integer games = jdbcTemplate.queryForObject("SELECT count(*) FROM games", Integer.class);
-		assertThat(games).isEqualTo(4);
+		assertThat(games).isEqualTo(before).isPositive();
+	}
+
+	@Test
+	void queenBeesScoreCannotBeTypedIn() throws Exception {
+		// A plausible score for a real session, but the server never saw the boards solved
+		UUID session = TestSessions.startedAgo(jdbcTemplate, "queen-bees", player.id(), Duration.ofMinutes(10));
+		mockMvc.perform(post("/api/games/queen-bees/scores")
+			.header(HttpHeaders.AUTHORIZATION, player.authHeader())
+			.contentType(MediaType.APPLICATION_JSON)
+			.content("{\"score\": 3000, \"sessionId\": \"%s\"}".formatted(session)))
+			.andExpect(status().isUnprocessableContent())
+			.andExpect(jsonPath("$.detail").value("Solve all 3 boards before saving a score"));
 	}
 
 	// ---------- helpers ----------

@@ -4,7 +4,10 @@ import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.context.ApplicationEventPublisher;
@@ -42,10 +45,12 @@ public class ScoreService {
 	private final ScoreProperties scoreProperties;
 	private final PlayStatsMetrics metrics;
 	private final ApplicationEventPublisher events;
+	/** Games whose scores the server computes itself, by slug. */
+	private final Map<String, ScoreVerifier> verifiers;
 
 	public ScoreService(ScoreRepository scoreRepository, GameRepository gameRepository,
 			PlayerRepository playerRepository, EventRepository eventRepository, ScoreProperties scoreProperties,
-			PlayStatsMetrics metrics, ApplicationEventPublisher events) {
+			PlayStatsMetrics metrics, ApplicationEventPublisher events, List<ScoreVerifier> verifiers) {
 		this.scoreRepository = scoreRepository;
 		this.gameRepository = gameRepository;
 		this.playerRepository = playerRepository;
@@ -53,6 +58,7 @@ public class ScoreService {
 		this.scoreProperties = scoreProperties;
 		this.metrics = metrics;
 		this.events = events;
+		this.verifiers = verifiers.stream().collect(Collectors.toMap(ScoreVerifier::game, Function.identity()));
 	}
 
 	@Transactional
@@ -71,6 +77,7 @@ public class ScoreService {
 		try {
 			durationMs = measureSession(request.sessionId(), game, playerId);
 			checkPlausible(game, request.score(), durationMs);
+			checkVerified(game, request);
 		}
 		catch (ImplausibleScoreException ex) {
 			metrics.scoreRejected(game.getSlug(), ex.getReason());
@@ -126,6 +133,14 @@ public class ScoreService {
 
 	private static ConflictException sessionAlreadyScored() {
 		return new ConflictException("A score was already submitted for this play session");
+	}
+
+	/** For games the server scores itself, the submitted score must be exactly the server's figure. */
+	private void checkVerified(Game game, SubmitScoreRequest request) {
+		ScoreVerifier verifier = verifiers.get(game.getSlug());
+		if (verifier != null && verifier.verifiedScore(request.sessionId()) != request.score()) {
+			throw new ImplausibleScoreException("mismatch", "Score doesn't match what the server recorded for this session");
+		}
 	}
 
 	private static void checkPlausible(Game game, int score, int durationMs) {

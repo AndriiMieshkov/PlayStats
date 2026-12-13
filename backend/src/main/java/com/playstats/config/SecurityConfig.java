@@ -61,6 +61,10 @@ public class SecurityConfig {
 						"/api/games/*/live")
 				.permitAll()
 				.requestMatchers(HttpMethod.POST, "/api/games/*/events").permitAll()
+				// Queen Bees boards can be played anonymously, like events (scores still need a login)
+				.requestMatchers(HttpMethod.POST, "/api/games/queen-bees/sessions/*/boards/*",
+						"/api/games/queen-bees/sessions/*/boards/*/solution")
+				.permitAll()
 				.requestMatchers("/api/health", "/actuator/health/**", "/error").permitAll()
 				.requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
 				// Moderation and operational metrics (/actuator/metrics, /actuator/prometheus)

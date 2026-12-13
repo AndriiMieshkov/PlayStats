@@ -71,6 +71,19 @@ describe('hive-mind sprite sheet', () => {
   });
 });
 
+describe('queen-bees sprite sheet', () => {
+  const { data, frames, png } = loadSheet('queen-bees');
+
+  it('matches its PNG and has the queen and clash frames', () => {
+    assert.deepEqual(png, { w: data.meta.size.w, h: data.meta.size.h });
+    for (const name of ['queen-bees/queen-0', 'queen-bees/clash-0']) {
+      const f = frames.get(name);
+      assert.ok(f, `missing ${name}`);
+      assert.deepEqual([f.w, f.h], [15, 12], name);
+    }
+  });
+});
+
 describe('favicon', () => {
   it('exists at tab and home-screen sizes', () => {
     assert.deepEqual(pngSize(new URL('../favicon.png', import.meta.url)), { w: 32, h: 32 });

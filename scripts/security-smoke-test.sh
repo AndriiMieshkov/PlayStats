@@ -59,6 +59,18 @@ check "instant score claiming a 10-minute game" 422 "$(score "$CLAIMED_DURATION"
 check "score above the game's maximum" 422 "$(score "$OVER_MAX")"
 check "score without a token" 401 "$(score "$NO_TOKEN" noauth)"
 
+echo "== Faked puzzle results (Queen Bees: the server owns the boards)"
+QB_SESSION=$(uuidgen | tr 'A-Z' 'a-z')
+QB_START='{"sessionId":"'$QB_SESSION'","type":"start"}'
+curl -s -o /dev/null -X POST "$API/api/games/queen-bees/events" -H "$J" -H "Authorization: Bearer $TOKEN" -d "$QB_START"
+QB_BOARDS="$API/api/games/queen-bees/sessions/$QB_SESSION/boards"
+QB_SCORE='{"score":3000,"sessionId":"'$QB_SESSION'"}'
+QB_GUESS='{"queens":[0,2,4,1,3,5]}'
+check "typed-in Queen Bees score" 422 "$(code -X POST "$API/api/games/queen-bees/scores" -H "$J" -H "Authorization: Bearer $TOKEN" -d "$QB_SCORE")"
+check "board 2 before board 1 is solved" 409 "$(code -X POST "$QB_BOARDS/2" -H "Authorization: Bearer $TOKEN")"
+curl -s -o /dev/null -X POST "$QB_BOARDS/1" -H "Authorization: Bearer $TOKEN"
+check "guessed solution, instantly" 422 "$(code -X POST "$QB_BOARDS/1/solution" -H "$J" -H "Authorization: Bearer $TOKEN" -d "$QB_GUESS")"
+
 echo "== Malformed requests"
 check "malformed JSON" 400 "$(code -X POST "$API/api/auth/login" -H "$J" -d '{"username":')"
 check "text/plain body" 415 "$(code -X POST "$API/api/auth/login" -H 'Content-Type: text/plain' -d 'username=a')"

@@ -102,6 +102,18 @@ export const SOUND_LIBRARY = {
   nectar: (ctx, out, t) => arpeggio(ctx, out, t, [783.99, 1046.5], { step: 0.045, type: 'triangle', volume: 0.35 }),
 
   empty: (ctx, out, t) => tone(ctx, out, t, { type: 'triangle', from: 300, to: 220, duration: 0.08, volume: 0.25 }),
+
+  queen: (ctx, out, t) => {
+    tone(ctx, out, t, { type: 'sawtooth', from: 330, to: 440, duration: 0.07, volume: 0.14 });
+    tone(ctx, out, t + 0.05, { type: 'triangle', from: 880, duration: 0.06, volume: 0.25 });
+  },
+
+  mark: (ctx, out, t) => noise(ctx, out, t, { duration: 0.03, frequency: 4200, q: 2, volume: 0.5 }),
+
+  clash: (ctx, out, t) => tone(ctx, out, t, { type: 'sawtooth', from: 160, to: 120, duration: 0.18, volume: 0.15 }),
+
+  solved: (ctx, out, t) => arpeggio(ctx, out, t, [C5, C5 * 2 ** (4 / 12), C5 * 2 ** (7 / 12), C5 * 2],
+    { step: 0.08, type: 'triangle', volume: 0.35 }),
 };
 
 // ---------- mute setting (shared by all games) ----------

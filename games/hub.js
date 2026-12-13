@@ -7,6 +7,7 @@ const PLAYABLE = {
   'stack-tower': { name: 'Stack Tower', description: 'Tap at the right moment to stack blocks as high as you can.' },
   'memory-flip': { name: 'Memory Flip', description: 'Flip cards and match all the pairs as fast as possible.' },
   'hive-mind': { name: 'Hive Mind', description: 'Out-forage a rival hive that thinks with the Bees Algorithm.' },
+  'queen-bees': { name: 'Queen Bees', description: 'One queen per row, column and flower bed, and no two queens may touch.' },
 };
 
 const list = document.getElementById('games');

@@ -6,6 +6,8 @@ export const REJECTION_REASONS: Record<string, string> = {
   over_max: 'Above the max score',
   too_short: 'Shorter than the minimum game',
   too_fast: 'Points faster than possible',
+  unsolved: 'Queen Bees boards not all solved',
+  mismatch: 'Not the score the server computed',
   duplicate: 'Session already scored',
 }
 

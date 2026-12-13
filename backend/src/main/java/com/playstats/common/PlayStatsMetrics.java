@@ -18,6 +18,7 @@ public class PlayStatsMetrics {
 	public static final String SCORES_ACCEPTED = "playstats.scores.accepted";
 	public static final String SCORES_REJECTED = "playstats.scores.rejected";
 	public static final String RATE_LIMITED = "playstats.rate.limited";
+	public static final String PUZZLES = "playstats.puzzles";
 
 	private final MeterRegistry registry;
 
@@ -37,6 +38,11 @@ public class PlayStatsMetrics {
 	/** @param limiter which limit was hit: requests, login, registration, scores, events, live */
 	public void rateLimited(String limiter) {
 		registry.counter(RATE_LIMITED, "limiter", limiter).increment();
+	}
+
+	/** @param outcome Queen Bees boards: issued, solved, wrong, too_fast */
+	public void puzzle(String outcome) {
+		registry.counter(PUZZLES, "outcome", outcome).increment();
 	}
 
 	/** Sum of a counter per value of one tag, e.g. rejected scores per reason. */
