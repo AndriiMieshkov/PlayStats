@@ -53,7 +53,7 @@ Deployment: [docs/DEPLOY.md](docs/DEPLOY.md) (Render + Neon + Vercel, all free t
 | Game | Idea |
 |------|------|
 | **Queen Bees** | A logic puzzle (one-star Star Battle): one queen per row, column and flower bed, none touching. **The server generates every board** with exactly one solution (plant a solution, grow regions around it, then repair regions until a backtracking solver finds no second solution), checks and times each answer, and computes the score; the answer never reaches the browser. 3 boards per run: 6×6, 7×7, 8×8. |
-| **Hive Mind** | Out-forage a rival hive driven by the **Bees Algorithm** (Pham et al., 2005): scouts, elite/selected sites, neighbourhood shrinking and site abandonment on a meadow that depletes as bees harvest it. A toggle draws the algorithm's search areas live. The algorithm is tested to beat random search by >1.5× and to drain most of a rich patch once found. |
+| **Hive Mind** | Out-forage a rival hive driven by the **Bees Algorithm** (Pham et al., 2005): scouts, elite/selected sites, neighbourhood shrinking and site abandonment on a meadow that depletes as bees harvest it and keeps blooming new patches. **A fair fight:** the flowers are hidden, both hives see only what bees report, both fly at the same time and both watch each other's bees. Balance is tested with simulated players: random tapping wins ~4%, a sensible search ~40%, careful play ~70%. A toggle draws the algorithm's search areas live. |
 | **Stack Tower** | Timing game: drop sliding blocks; overhangs are cut, perfect drops build a combo. |
 | **Memory Flip** | Find 8 pairs fast with few misses. |
 

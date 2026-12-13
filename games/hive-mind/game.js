@@ -1,19 +1,23 @@
-// Hive Mind: 7 days, 5 bees a day. Tap the meadow to send your bees; then the rival hive, run by the Bees
-// Algorithm, sends its own. Both harvest the same meadow, so patches run dry. Rules and the algorithm: logic.js.
+// Hive Mind: 7 days, 5 bees a day. Tap 5 spots on the meadow; then your bees and the rival hive's (run by the
+// Bees Algorithm) fly at the same time. The flowers stay hidden: both hives only see what bees report, as coloured
+// markers. Patches run dry and new ones bloom during the week. Rules and the algorithm: logic.js.
 import { loadAtlas } from '../shared/assets.js';
 import { createGamePage } from '../shared/game-page.js';
 import { createOffscreen, setupPixelCanvas, toCanvasPoint } from '../shared/pixel.js';
 import {
-  BEES_PER_DAY, DAYS, FIELD, HEIGHT, HIVES, REVEAL_RADIUS, SOUNDS, WIDTH, createBeesAlgorithm, createMeadow,
-  createRng, harvest, scoreFor,
+  BEES_PER_DAY, DAYS, FIELD, HEIGHT, HIVES, SOUNDS, WIDTH, blooming, createBeesAlgorithm, createMeadow, createRng,
+  harvest, scoreFor, setDay,
 } from './logic.js';
 
 const GAME = 'hive-mind';
 const BEE_SPEED = 150;          // px/s
 const GATHER_MS = 250;          // time spent on a flower
-const RIVAL_STAGGER_MS = 180;   // rival bees leave one after another
+const STAGGER_MS = 180;         // bees of a hive leave one after another
 const EMPTY_THRESHOLD = 2;      // nectar below this plays the "nothing here" sound
 const FLOWER_TYPES = ['daisy', 'tulip', 'bluebell'];
+/** Report marker colours by nectar found (palette): nothing, a little, some, a lot, rich. Mirrored in index.html. */
+const REPORT_COLOURS = [[0, '#5f6b7a'], [EMPTY_THRESHOLD, '#fff07a'], [10, '#ffd23f'], [25, '#f5862e'], [50, '#e8434f']];
+const TEAM_OUTLINE = { player: '#1a1423', rival: '#d9a3ff' };
 
 const canvas = document.getElementById('game');
 const ctx = setupPixelCanvas(canvas, WIDTH, HEIGHT);
@@ -22,21 +26,20 @@ const { el, sfx } = page;
 
 let atlas;
 let background;   // pre-rendered grass
-let fog;          // offscreen canvas; revealed circles are cut out of it
 
 // ---------- game state ----------
 
-let state = 'loading'; // 'loading' | 'ready' | 'player' | 'rival' | 'over'
+let state = 'loading'; // 'loading' | 'ready' | 'player' (placing pins) | 'flying' | 'over'
 let meadow;
 let rival;            // the Bees Algorithm
-let flowers;          // per patch: [{ x, y, type }] drawn while the patch has nectar left
-let reveals;          // [{ x, y }] spots bees have visited
+let flowers;          // per patch: [{ x, y, type }], shown when the week is over
+let pins;             // today's targets the player has tapped
+let reports;          // [{ x, y, amount, team, day }] what every bee found
 let bees;             // flying bees
 let drops;            // honey drops floating up from harvests
 let day;
-let beesLeft;
 let totals;
-let rivalResults;
+let results;          // today's harvests per team
 let session;
 let showMind = false;
 
@@ -45,13 +48,12 @@ function newGame() {
   meadow = createMeadow(createRng(seed));
   rival = createBeesAlgorithm(createRng(seed + 1));
   flowers = meadow.patches.map((patch, i) => plantFlowers(patch, createRng(seed + 100 + i), FLOWER_TYPES[i % 3]));
-  reveals = [];
+  pins = [];
+  reports = [];
   bees = [];
   drops = [];
   day = 1;
-  beesLeft = BEES_PER_DAY;
   totals = { player: 0, rival: 0 };
-  resetFog();
   updateHud();
 }
 
@@ -102,16 +104,13 @@ function arrive(bee) {
   bee.harvested = true;
   const amount = harvest(meadow, bee.target.x, bee.target.y);
   totals[bee.team] += amount;
-  reveal(bee.target);
+  reports.push({ x: bee.target.x, y: bee.target.y, amount, team: bee.team, day });
+  results[bee.team].push({ target: bee.target, x: bee.target.x, y: bee.target.y, amount });
   const count = amount < EMPTY_THRESHOLD ? 0 : amount < 15 ? 1 : amount < 40 ? 2 : 3;
   for (let i = 0; i < count; i++) {
     drops.push({ x: bee.target.x + (i - (count - 1) / 2) * 6, y: bee.target.y - 4, born: performance.now() + i * 90 });
   }
-  if (bee.team === 'player') {
-    sfx.play(amount < EMPTY_THRESHOLD ? 'empty' : 'nectar');
-  } else {
-    rivalResults.push({ target: bee.target, amount });
-  }
+  if (bee.team === 'player') sfx.play(amount < EMPTY_THRESHOLD ? 'empty' : 'nectar');
   updateHud();
 }
 
@@ -124,32 +123,34 @@ function updateFlights(now) {
   }
   bees = bees.filter((bee) => !bee.done);
   drops = drops.filter((drop) => now - drop.born < 900);
-
-  const flying = (team) => bees.some((bee) => bee.team === team);
-  if (state === 'player' && beesLeft === 0 && !flying('player')) startRivalTurn();
-  else if (state === 'rival' && !flying('rival')) endDay();
+  if (state === 'flying' && bees.length === 0) endDay();
 }
 
 // ---------- days ----------
 
-function startRivalTurn() {
-  state = 'rival';
-  setStatus('The rival hive is foraging…');
-  rivalResults = [];
-  rival.plan(BEES_PER_DAY).forEach((target, i) => launch('rival', target, i * RIVAL_STAGGER_MS));
+/** Both hives fly at once: the rival chose its targets without seeing yours. */
+function fly() {
+  state = 'flying';
+  setStatus('Both hives are foraging…');
+  results = { player: [], rival: [] };
+  // The rival chose without seeing today's pins; bees of both hives leave together and land as they arrive
+  rival.plan(BEES_PER_DAY).forEach((target, i) => launch('rival', target, i * STAGGER_MS));
+  pins.forEach((target, i) => launch('player', target, i * STAGGER_MS));
+  pins = [];
 }
 
 function endDay() {
-  rival.learn(rivalResults);
+  // The rival learns from its own bees and from watching yours
+  rival.learn(results.rival, results.player);
   session.progress(day);
   if (day === DAYS) {
     gameOver();
     return;
   }
   day += 1;
-  beesLeft = BEES_PER_DAY;
+  setDay(meadow, day);
   state = 'player';
-  setStatus(`Day ${day}: tap the meadow to send your ${BEES_PER_DAY} bees.`);
+  setStatus(`Day ${day}: a new patch bloomed somewhere. Tap ${BEES_PER_DAY} spots.`);
   updateHud();
 }
 
@@ -158,31 +159,33 @@ function start() {
   newGame();
   session = page.startSession();
   state = 'player';
-  setStatus(`Day 1: tap the meadow to send your ${BEES_PER_DAY} bees.`);
+  setStatus(`Day 1: tap ${BEES_PER_DAY} spots to send your bees.`);
   page.hideOverlay();
 }
 
 function gameOver() {
   state = 'over';
-  setStatus('');
+  setStatus('The flowers are revealed: see where the nectar was.');
   const you = scoreFor(totals.player);
   const them = scoreFor(totals.rival);
   page.finish({
     score: you,
     title: you > them ? 'Your hive wins!' : you === them ? 'A tie!' : 'The rival hive wins',
     text: `You ${you} · Rival ${them} nectar`,
+    delayMs: 1500, // a moment to see the revealed meadow
   });
 }
 
 canvas.addEventListener('pointerdown', (event) => {
   event.preventDefault();
-  if (state !== 'player' || beesLeft === 0) return;
+  if (state !== 'player') return;
   const { x, y } = toCanvasPoint(canvas, event);
   if (x < FIELD.left || x > FIELD.right || y < FIELD.top || y > FIELD.bottom) return;
-  beesLeft -= 1;
+  pins.push({ x, y });
   sfx.play('buzz');
-  launch('player', { x, y });
-  setStatus(beesLeft > 0 ? `${beesLeft} bee${beesLeft === 1 ? '' : 's'} left today.` : 'Your bees are on their way…');
+  const left = BEES_PER_DAY - pins.length;
+  if (left === 0) fly();
+  else setStatus(`${left} more spot${left === 1 ? '' : 's'} to choose today.`);
 });
 el('play').addEventListener('click', start);
 el('mind').addEventListener('click', () => {
@@ -206,36 +209,40 @@ function buildBackground() {
   return c;
 }
 
-/** Dithered dark fog over the meadow; reveal() cuts crisp pixel circles out of it. */
-function resetFog() {
-  fog = createOffscreen(WIDTH, HEIGHT);
-  fog.ctx.fillStyle = 'rgba(20, 16, 31, 0.86)';
-  fog.ctx.fillRect(0, 0, WIDTH, FIELD.bottom + 6);
-  fog.ctx.fillStyle = 'rgba(59, 45, 87, 0.9)';
-  for (let y = 0; y < FIELD.bottom + 6; y += 2) {
-    for (let x = y % 4 === 0 ? 0 : 1; x < WIDTH; x += 4) fog.ctx.fillRect(x, y, 1, 1);
-  }
-}
-
-function reveal(point) {
-  reveals.push(point);
-  const r = REVEAL_RADIUS;
-  for (let dy = -r; dy <= r; dy++) {
-    const half = Math.floor(Math.sqrt(r * r - dy * dy));
-    fog.ctx.clearRect(Math.round(point.x) - half, Math.round(point.y) + dy, half * 2 + 1, 1);
-  }
-}
-
-const isRevealed = (x, y) => reveals.some((p) => Math.hypot(p.x - x, p.y - y) <= REVEAL_RADIUS);
-
+/** End of the week: every patch that bloomed, with fewer flowers the more it was drained. */
 function drawFlowers() {
-  meadow.patches.forEach((patch, i) => {
-    // fewer flowers bloom as the patch runs dry
-    const blooming = Math.ceil(flowers[i].length * Math.max(0, patch.amount / patch.initial));
-    flowers[i].slice(0, blooming).forEach((f) => {
-      if (isRevealed(f.x, f.y)) atlas.draw(ctx, `hive-flowers/${f.type}-0`, Math.round(f.x - 3), Math.round(f.y - 4));
-    });
-  });
+  for (const patch of blooming(meadow)) {
+    const i = meadow.patches.indexOf(patch);
+    const left = Math.ceil(flowers[i].length * Math.max(0, patch.amount / patch.initial));
+    flowers[i].slice(0, left).forEach((f) => atlas.draw(ctx, `hive-flowers/${f.type}-0`, Math.round(f.x - 3), Math.round(f.y - 4)));
+  }
+}
+
+const reportColour = (amount) => REPORT_COLOURS.filter(([min]) => amount >= min).at(-1)[1];
+
+/** What bees found: a 5×5 dot coloured by nectar, outlined in the hive's colour; older days fade. */
+function drawReports() {
+  for (const report of reports) {
+    const x = Math.round(report.x);
+    const y = Math.round(report.y);
+    ctx.globalAlpha = report.day >= day - 1 ? 1 : 0.55;
+    ctx.fillStyle = TEAM_OUTLINE[report.team];
+    ctx.fillRect(x - 3, y - 3, 7, 7);
+    ctx.fillStyle = reportColour(report.amount);
+    ctx.fillRect(x - 2, y - 2, 5, 5);
+  }
+  ctx.globalAlpha = 1;
+}
+
+/** Today's chosen spots: a small cross in the player's colour. */
+function drawPins() {
+  ctx.fillStyle = '#fff6e0';
+  for (const pin of pins) {
+    const x = Math.round(pin.x);
+    const y = Math.round(pin.y);
+    ctx.fillRect(x - 2, y, 5, 1);
+    ctx.fillRect(x, y - 2, 1, 5);
+  }
 }
 
 function drawMind() {
@@ -276,8 +283,11 @@ function drawDrops(now) {
 
 function draw(now) {
   ctx.drawImage(background, 0, 0);
-  if (meadow) drawFlowers();
-  ctx.drawImage(fog.canvas, 0, 0);
+  if (meadow && state === 'over') drawFlowers();
+  if (meadow) {
+    drawReports();
+    drawPins();
+  }
   if (meadow && showMind) drawMind();
   atlas.draw(ctx, 'hive-hives/player-0', HIVES.player.x - 11, HIVES.player.y - 14);
   atlas.draw(ctx, 'hive-hives/rival-0', HIVES.rival.x - 11, HIVES.rival.y - 14);
@@ -286,7 +296,7 @@ function draw(now) {
 }
 
 function loop(now) {
-  if (state === 'player' || state === 'rival') updateFlights(now);
+  if (state === 'flying' || state === 'over') updateFlights(now);
   draw(now);
   requestAnimationFrame(loop);
 }

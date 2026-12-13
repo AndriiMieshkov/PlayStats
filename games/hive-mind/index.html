@@ -33,7 +33,7 @@
           <canvas id="game" aria-label="Hive Mind game: tap the meadow to send bees"></canvas>
           <div class="overlay" id="overlay">
             <h2 id="overlay-title">Hive Mind</h2>
-            <p id="overlay-text">Tap the meadow to send your 5 bees each day. Find the rich flower patches before the rival hive does. Patches run dry as bees harvest them.</p>
+            <p id="overlay-text">Each day, tap 5 spots. Your bees and the rival's fly together. The flowers are hidden: bees only report the nectar they find.</p>
             <p class="big" id="overlay-score" hidden></p>
             <p class="result" id="overlay-result"></p>
             <button class="btn" id="play" type="button">Play</button>
@@ -41,6 +41,16 @@
         </div>
         <p class="status-line" id="status" aria-live="polite"></p>
         <section class="panel explain">
+          <h2>How to play</h2>
+          <p>Tap 5 spots a day; then both hives fly. Every landing leaves a marker (yours outlined dark, the rival's lavender), coloured by the nectar found:</p>
+          <ul class="legend">
+            <li><span class="swatch swatch-none"></span>nothing</li>
+            <li><span class="swatch swatch-little"></span>a little</li>
+            <li><span class="swatch swatch-some"></span>some</li>
+            <li><span class="swatch swatch-lots"></span>a lot</li>
+            <li><span class="swatch swatch-rich"></span>rich</li>
+          </ul>
+          <p>Patches run dry as bees harvest them, and a new one blooms somewhere each day. A <em>fair fight</em>: the rival sees exactly what you see, including your markers, and the flowers appear only when the week is over.</p>
           <h2>How the rival thinks</h2>
           <p>The lavender hive runs the <strong>Bees Algorithm</strong> (Pham et al., 2005), a swarm-intelligence method modelled on honey-bee foraging. Each day 2 <em>scouts</em> try random spots. The best spot it knows gets 2 <em>foragers</em>, the next best 1, each searching a neighbourhood around it. When a spot stops improving its neighbourhood shrinks, and after 2 poor days it is abandoned.</p>
           <button class="btn btn-small" id="mind" type="button" aria-pressed="false">Show the rival's mind</button>

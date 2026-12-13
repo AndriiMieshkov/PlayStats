@@ -5,16 +5,23 @@
 //   - scouts sample random points,
 //   - the best known sites get foragers that search a neighbourhood around them,
 //   - a site that stops improving has its neighbourhood shrunk, and is abandoned after `stagnationLimit` days.
-// Unlike the textbook (static) version, the meadow depletes as bees harvest it, so sites go stale and the hive
-// has to keep moving.
+// Unlike the textbook (static) version, the meadow depletes as bees harvest it and new patches bloom during the
+// week, so sites go stale and the hive has to keep moving.
+//
+// A fair fight: both hives see only what bees report (the nectar they bring home, never the flowers), both fly at
+// the same time, and both watch each other's bees. Balance is checked in logic.test.js with simulated players: a
+// random clicker almost always loses, a sensible search wins about half the time, careful play wins most games.
 
 export const WIDTH = 144;
 export const HEIGHT = 192;
 export const DAYS = 7;
 export const BEES_PER_DAY = 5;
-export const REVEAL_RADIUS = 14;
-/** Total nectar on a meadow. Scores can't exceed it; the server allows up to 1000 (V8 migration). */
+/** Total nectar on a meadow over the whole week. Scores can't exceed it; the server allows up to 1000 (V8). */
 export const TOTAL_NECTAR = 900;
+/** Patches in bloom on day 1, and how much of the nectar they hold; the rest blooms one patch a day from day 2. */
+export const FIRST_PATCHES = 4;
+export const LATE_PATCHES = 6;
+export const FIRST_SHARE = 0.5;
 /** Share of the reachable nectar one bee takes. */
 export const HARVEST_RATE = 0.35;
 
@@ -50,26 +57,43 @@ export function randomPoint(rng) {
 
 /**
  * A meadow of flower patches. Richness varies a lot (a few rich patches, several poor ones) so finding and
- * exploiting the best patch matters. Amounts are scaled so the meadow holds exactly TOTAL_NECTAR.
+ * exploiting the best patch matters. FIRST_PATCHES bloom on day 1 with FIRST_SHARE of the nectar; the others
+ * bloom one a day from day 2 (`bloomDay`), so camping on one find loses to exploring. Amounts add up to exactly
+ * TOTAL_NECTAR. The meadow starts on day 1; call setDay() as the week goes on.
  */
-export function createMeadow(rng, { patches = 6 } = {}) {
+export function createMeadow(rng) {
   const list = [];
-  for (let i = 0; i < patches; i++) {
+  for (let i = 0; i < FIRST_PATCHES + LATE_PATCHES; i++) {
     const radius = between(rng, 12, 22);
     list.push({
       x: between(rng, FIELD.left + radius / 2, FIELD.right - radius / 2),
       y: between(rng, FIELD.top + radius / 2, FIELD.bottom - radius / 2),
       radius,
       weight: 0.15 + rng() ** 2, // squared: mostly poor patches, a few rich ones
+      bloomDay: i < FIRST_PATCHES ? 1 : 2 + ((i - FIRST_PATCHES) % (DAYS - 1)),
     });
   }
-  const totalWeight = list.reduce((sum, p) => sum + p.weight, 0);
+  const weightOf = (first) => list.filter((p) => (p.bloomDay === 1) === first).reduce((sum, p) => sum + p.weight, 0);
+  const firstWeight = weightOf(true);
+  const lateWeight = weightOf(false);
   return {
+    day: 1,
     patches: list.map(({ weight, ...patch }) => {
-      const amount = (weight / totalWeight) * TOTAL_NECTAR;
+      const share = patch.bloomDay === 1 ? FIRST_SHARE / firstWeight : (1 - FIRST_SHARE) / lateWeight;
+      const amount = weight * share * TOTAL_NECTAR;
       return { ...patch, amount, initial: amount };
     }),
   };
+}
+
+/** Moves the meadow to `day`: patches whose bloom day has come can be harvested. */
+export function setDay(meadow, day) {
+  meadow.day = day;
+}
+
+/** Patches in bloom today. */
+export function blooming(meadow) {
+  return meadow.patches.filter((p) => p.bloomDay <= meadow.day);
 }
 
 /** How much of a patch a bee at (x, y) can reach: 1 at the centre, smoothly falling to 0 at the edge. */
@@ -82,13 +106,13 @@ export function reach(patch, x, y) {
 
 /** Nectar a bee would collect at (x, y) right now (without taking it). */
 export function nectarAt(meadow, x, y) {
-  return meadow.patches.reduce((sum, p) => sum + p.amount * reach(p, x, y) * HARVEST_RATE, 0);
+  return blooming(meadow).reduce((sum, p) => sum + p.amount * reach(p, x, y) * HARVEST_RATE, 0);
 }
 
 /** A bee collects nectar at (x, y); the patches lose what it takes. */
 export function harvest(meadow, x, y) {
   let collected = 0;
-  for (const patch of meadow.patches) {
+  for (const patch of blooming(meadow)) {
     const take = patch.amount * reach(patch, x, y) * HARVEST_RATE;
     patch.amount -= take;
     collected += take;
@@ -96,7 +120,7 @@ export function harvest(meadow, x, y) {
   return collected;
 }
 
-/** Nectar still on the meadow. */
+/** Nectar still on the meadow, including patches that haven't bloomed yet. */
 export function remainingNectar(meadow) {
   return meadow.patches.reduce((sum, p) => sum + p.amount, 0);
 }
@@ -120,7 +144,7 @@ export const BEES_ALGORITHM = {
   eliteSites: 1,
   eliteForagers: 2,
   siteForagers: 1,
-  patchSize: 18,
+  patchSize: 12,
   shrink: 0.6,
   stagnationLimit: 2,
 };
@@ -155,8 +179,11 @@ export function createBeesAlgorithm(rng, params = BEES_ALGORITHM) {
       return targets;
     },
 
-    /** Learns from today's results: [{ target, amount }] in the order the plan returned. */
-    learn(results) {
+    /**
+     * Learns from today's results: [{ target, amount }] in the order the plan returned. `observed` are the other
+     * hive's landings ([{ x, y, amount }]): the rival watches your bees and treats them like extra scouts.
+     */
+    learn(results, observed = []) {
       // Foragers: a site moves to its best forager's spot if that improved on it; otherwise it shrinks and stagnates
       const bySite = new Map();
       for (const { target, amount } of results) {
@@ -175,9 +202,13 @@ export function createBeesAlgorithm(rng, params = BEES_ALGORITHM) {
       }
       sites = sites.filter((site) => site.stagnation < params.stagnationLimit);
 
-      // Scouts: each finding is a candidate site, unless it's inside a better known site's neighbourhood
-      for (const { target, amount } of results) {
-        if (target.role !== 'scout' || amount <= 0) continue;
+      // Scouts (and watched bees): each finding is a candidate site, unless it's inside a known site's neighbourhood
+      const reports = [
+        ...results.filter(({ target }) => target.role === 'scout'),
+        ...observed.map(({ x, y, amount }) => ({ target: { x, y }, amount })),
+      ];
+      for (const { target, amount } of reports) {
+        if (amount <= 0) continue;
         const overlapping = sites.find((s) => Math.hypot(s.x - target.x, s.y - target.y) < s.size);
         if (overlapping) {
           if (amount > overlapping.value) Object.assign(overlapping, { x: target.x, y: target.y, value: amount });
@@ -194,7 +225,8 @@ export function createBeesAlgorithm(rng, params = BEES_ALGORITHM) {
 /** Runs one hive for a whole game on a meadow: plans, harvests and learns each day. Returns nectar per day. */
 export function simulateHive(meadow, hive, days = DAYS) {
   const perDay = [];
-  for (let day = 0; day < days; day++) {
+  for (let day = 1; day <= days; day++) {
+    setDay(meadow, day);
     const targets = hive.plan(BEES_PER_DAY);
     const results = targets.map((target) => ({ target, amount: harvest(meadow, target.x, target.y) }));
     hive.learn(results);

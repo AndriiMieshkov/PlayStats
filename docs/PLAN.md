@@ -18,6 +18,7 @@
 | 13 | Hive Mind: Bees Algorithm rival, bee art, synth sounds (V8) | ✅ |
 | 14 | README "How it works" (diagrams, design decisions); live updates over SSE (games + dashboard feed); production readiness: roles (V9), admin panel, Prometheus metrics, JSON logs with request ids, audit log | ✅ |
 | 15 | Queen Bees: server-generated logic puzzles with a unique solution (generator + solver), boards checked, timed and scored by the server (V10, `ScoreVerifier`); responsive fix for short landscape screens | ✅ |
+| 16 | Hive Mind redesign: hidden flowers and report markers, both hives fly at once and watch each other, patches bloom during the week; balance tests with simulated players | ✅ |
 
 QA pass before deploy: security review and fixes, anti-cheat play sessions, request guard, CORS tightening, fake-request tests, responsive check on 320–1440 px (incl. landscape phones), component and game-logic tests.
 
