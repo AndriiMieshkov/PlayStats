@@ -3,7 +3,9 @@
 import { loadAtlas } from '../shared/assets.js';
 import { createGamePage } from '../shared/game-page.js';
 import { setupPixelCanvas, toCanvasPoint } from '../shared/pixel.js';
-import { EMPTY, MARK, QUEEN, SOUNDS, clashes, createCells, nextState, pointsFor, solution } from './logic.js';
+import {
+  MARK, QUEEN, SOUNDS, clashes, createCells, dragMode, nextState, paint, pointsFor, solution,
+} from './logic.js';
 
 const GAME = 'queen-bees';
 const W = 144;
@@ -128,9 +130,12 @@ function toggle(i) {
   checkSolved();
 }
 
-function mark(i) {
-  if (state !== 'playing' || i < 0 || cells[i] !== EMPTY) return;
-  cells[i] = MARK;
+/** A drag passing over cell i: adds or erases a mark (see dragMode in logic.js). */
+function paintCell(i, mode) {
+  if (state !== 'playing' || i < 0) return;
+  const painted = paint(cells[i], mode);
+  if (painted === cells[i]) return;
+  cells[i] = painted;
   sfx.play('mark');
 }
 
@@ -168,32 +173,32 @@ function gameOver() {
   });
 }
 
-// ---------- input: tap cycles a cell, dragging marks every cell it passes ----------
+// ---------- input: tap cycles a cell; a drag marks the cells it passes, or erases marks if it starts on one ----------
 
-let drag = null; // { from, marking }
+let drag = null; // { from, mode: null until the pointer leaves the first cell }
 
 canvas.addEventListener('pointerdown', (event) => {
   event.preventDefault();
   const i = cellAt(toCanvasPoint(canvas, event));
   if (i < 0) return;
   cursor = null;
-  drag = { from: i, marking: false };
+  drag = { from: i, mode: null };
   canvas.setPointerCapture(event.pointerId);
 });
 
 canvas.addEventListener('pointermove', (event) => {
   if (!drag) return;
   const i = cellAt(toCanvasPoint(canvas, event));
-  if (i < 0 || (i === drag.from && !drag.marking)) return;
-  if (!drag.marking) {
-    drag.marking = true;
-    mark(drag.from);
+  if (i < 0 || (i === drag.from && !drag.mode)) return;
+  if (!drag.mode) {
+    drag.mode = dragMode(cells[drag.from]);
+    paintCell(drag.from, drag.mode);
   }
-  mark(i);
+  paintCell(i, drag.mode);
 });
 
 canvas.addEventListener('pointerup', () => {
-  if (drag && !drag.marking) toggle(drag.from);
+  if (drag && !drag.mode) toggle(drag.from);
   drag = null;
 });
 canvas.addEventListener('pointercancel', () => {

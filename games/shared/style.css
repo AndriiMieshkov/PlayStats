@@ -89,6 +89,8 @@ a { color: var(--accent); }
   cursor: pointer;
 }
 
+.stage canvas.drag-input { touch-action: none; } /* boards you drag across: a swipe marks cells instead of scrolling */
+
 .hud {
   display: flex;
   justify-content: space-between;

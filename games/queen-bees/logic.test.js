@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { EMPTY, MARK, QUEEN, clashes, createCells, nextState, pointsFor, queenCells, solution } from './logic.js';
+import {
+  EMPTY, MARK, QUEEN, clashes, createCells, dragMode, nextState, paint, pointsFor, queenCells, solution,
+} from './logic.js';
 
 // 4×4 board whose only solution is columns 1, 3, 0, 2 (same board as the backend's QueensPuzzleTest)
 const REGIONS = [
@@ -27,6 +29,19 @@ describe('cells', () => {
     const board = withQueens(1);
     board[5] = MARK;
     assert.deepEqual(queenCells(board), [1]);
+  });
+});
+
+describe('dragging', () => {
+  it('starting on a mark erases marks, anywhere else adds them', () => {
+    assert.equal(dragMode(MARK), 'erase');
+    assert.equal(dragMode(EMPTY), 'mark');
+    assert.equal(dragMode(QUEEN), 'mark');
+  });
+
+  it('only ever touches marks and empty cells, never queens', () => {
+    assert.deepEqual([EMPTY, MARK, QUEEN].map((s) => paint(s, 'mark')), [MARK, MARK, QUEEN]);
+    assert.deepEqual([EMPTY, MARK, QUEEN].map((s) => paint(s, 'erase')), [EMPTY, EMPTY, QUEEN]);
   });
 });
 

@@ -17,7 +17,7 @@ Static HTML5 pixel games. No build step: plain ES modules served as files.
 
 1. `QueensGenerator` plants a random valid placement (backtracking, queens in neighbouring rows ≥ 2 columns apart), grows one flower bed from each queen with a randomised flood fill, then asks `QueensSolver` for a second solution. While there is one, it hands a cell where that solution's queen sits to a neighbouring bed (keeping beds connected), which breaks it without touching the planted solution. Boards with more than one single-cell bed are thrown away (free queens). An 8×8 board takes a few milliseconds.
 2. The game asks for board n with `session.board(n)`, and sends the finished placement with `session.solveBoard(n, queens)`. The server checks the rules, times the board from when it issued it and returns the points; after board 3, `finish(totalPoints)` saves the run, and the server only accepts that exact score.
-3. `queen-bees/logic.js` only highlights broken rules (red queens) and submits once the board is complete and valid.
+3. `queen-bees/logic.js` only highlights broken rules (red queens) and submits once the board is complete and valid. Controls: a tap cycles empty → ✕ → queen; a drag marks every cell it passes, or erases ✕ marks if it starts on one (`dragMode`/`paint`, queens are never changed by a drag). The canvas has `touch-action: none` so a swipe marks instead of scrolling.
 
 ## Run locally
 

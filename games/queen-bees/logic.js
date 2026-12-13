@@ -14,6 +14,20 @@ export function nextState(state) {
   return (state + 1) % 3;
 }
 
+/**
+ * Dragging paints a path. The cell where the drag starts decides what it does: from a mark it erases marks,
+ * from anything else it adds marks. Queens are never changed by a drag.
+ */
+export function dragMode(startState) {
+  return startState === MARK ? 'erase' : 'mark';
+}
+
+/** A cell's state after the drag passes over it. */
+export function paint(state, mode) {
+  if (mode === 'erase') return state === MARK ? EMPTY : state;
+  return state === EMPTY ? MARK : state;
+}
+
 export function createCells(size) {
   return new Array(size * size).fill(EMPTY);
 }
