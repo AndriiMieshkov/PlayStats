@@ -84,6 +84,25 @@ describe('queen-bees sprite sheet', () => {
   });
 });
 
+describe('garden sprite sheet', () => {
+  const { data, frames, png } = loadSheet('garden');
+
+  it('matches its PNG and has every frame the home page draws', () => {
+    assert.deepEqual(png, { w: data.meta.size.w, h: data.meta.size.h });
+    const expected = {
+      'garden-sky/sky-0': [16, 180],
+      'garden-layers/hills-0': [256, 72], 'garden-layers/trees-0': [256, 72], 'garden-layers/bed-0': [256, 72],
+      'garden-props/moon-0': [48, 48], 'garden-props/cloud1-0': [48, 48], 'garden-props/cloud2-0': [48, 48], 'garden-props/hive-0': [48, 48],
+      'garden-bee/bee-0': [24, 20], 'garden-bee/bee-1': [24, 20], 'garden-bee/bee-2': [24, 20], 'garden-bee/bee-3': [24, 20],
+    };
+    for (const [name, size] of Object.entries(expected)) {
+      const f = frames.get(name);
+      assert.ok(f, `missing ${name}`);
+      assert.deepEqual([f.w, f.h], size, name);
+    }
+  });
+});
+
 describe('favicon', () => {
   it('exists at tab and home-screen sizes', () => {
     assert.deepEqual(pngSize(new URL('../favicon.png', import.meta.url)), { w: 32, h: 32 });

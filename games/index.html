@@ -4,30 +4,63 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>PlayStats Arcade</title>
-  <link rel="icon" type="image/png" href="./favicon.png">
+  <meta name="description" content="Four original pixel-art browser games with live leaderboards and a public gameplay dashboard.">
+  <meta name="theme-color" content="#1b1433">
+  <link rel="icon" type="image/svg+xml" href="./assets/logo.svg">
+  <link rel="alternate icon" type="image/png" href="./favicon.png">
   <link rel="apple-touch-icon" href="./apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Press+Start+2P&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./shared/style.css">
+  <link rel="stylesheet" href="./hub/hub.css">
 </head>
 <body>
-  <div class="page">
-    <header class="topbar">
-      <h1>PlayStats Arcade</h1>
-    </header>
-    <div id="server-status" hidden></div>
+  <a class="skip-link" href="#main">Skip to the games</a>
 
-    <div class="layout">
-      <main>
-        <p>Small pixel games with global and weekly leaderboards. Every play is tracked for the stats dashboard.</p>
-        <div class="games" id="games"></div>
-      </main>
-      <aside>
-        <section class="panel" id="account"></section>
-      </aside>
+  <header class="hero">
+    <canvas class="hero-scene" id="garden" aria-hidden="true"></canvas>
+    <nav class="hero-nav" aria-label="Main">
+      <a class="hero-brand" href="./"><img src="./assets/logo.svg" alt="" width="32" height="32"><span>PlayStats</span></a>
+      <div class="hero-links">
+        <a data-dashboard href="#">Dashboard</a>
+        <a href="https://github.com/AndriiMieshkov/PlayStats">GitHub</a>
+        <a href="#account" id="account-link">Log in</a>
+      </div>
+    </nav>
+    <div class="hero-text">
+      <h1>Small games,<br>serious scores</h1>
+      <p>Four original pixel games. Beat a board, and your score is on the live leaderboard a second later.</p>
+      <a class="btn btn-large" href="#main">Pick a game</a>
     </div>
-  </div>
-  <script type="module" src="./hub.js"></script>
+  </header>
+
+  <main class="page hub" id="main">
+    <div id="server-status" role="status" hidden></div>
+
+    <h2 class="hub-title">The games</h2>
+    <ul class="games" id="games"></ul>
+
+    <div class="hub-more">
+      <section class="hub-notes" aria-labelledby="notes-title">
+        <h2 class="hub-title" id="notes-title">Look closer</h2>
+        <dl>
+          <dt>The rival really thinks</dt>
+          <dd>In Hive Mind you play against the Bees Algorithm, a search method modelled on how real bees scout and recruit.</dd>
+          <dt>Every puzzle is new</dt>
+          <dd>The server builds each Queen Bees board, proves it has exactly one solution, then times and scores your answer itself.</dd>
+          <dt>Every play counts</dt>
+          <dd>Starts, finishes and drop-offs feed the <a data-dashboard href="#">public dashboard</a> while people are playing.</dd>
+        </dl>
+      </section>
+      <section class="panel" id="account" aria-label="Your account"></section>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <p>Designed and built by Andrii Mieshkov. Pixel art drawn for this project in Aseprite.</p>
+    <p><a href="https://github.com/AndriiMieshkov/PlayStats">Source code</a></p>
+  </footer>
+  <script type="module" src="./hub/hub.js"></script>
 </body>
 </html>

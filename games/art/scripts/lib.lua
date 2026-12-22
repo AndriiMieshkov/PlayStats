@@ -8,7 +8,8 @@
 
 local lib = {}
 
--- 32-colour palette shared by every game sprite (also written to art/palette.gpl).
+-- Palette shared by every game sprite (also written to art/palette.gpl): 32 object colours, then the dusk tones
+-- used by the garden scenery.
 lib.PALETTE = {
   { key = "k", hex = "1a1423", name = "outline" },
   { key = "K", hex = "3b2d57", name = "shadow" },
@@ -42,6 +43,21 @@ lib.PALETTE = {
   { key = "n", hex = "c88a5a", name = "light brown" },
   { key = "N", hex = "9a5b34", name = "brown" },
   { key = "m", hex = "5e3420", name = "dark brown" },
+  { key = "1", hex = "1b1433", name = "night" },
+  { key = "2", hex = "2a1c4d", name = "dusk 1" },
+  { key = "3", hex = "432a6b", name = "dusk 2" },
+  { key = "4", hex = "6a3680", name = "dusk 3" },
+  { key = "5", hex = "9b4687", name = "dusk 4" },
+  { key = "6", hex = "d0607f", name = "dusk 5" },
+  { key = "7", hex = "f08c6c", name = "dusk 6" },
+  { key = "8", hex = "ffc47c", name = "sunset" },
+  { key = "a", hex = "5b3476", name = "far hill" },
+  { key = "d", hex = "3c2659", name = "hill" },
+  { key = "f", hex = "2b2148", name = "tree shade" },
+  { key = "i", hex = "1c3a45", name = "dusk leaf" },
+  { key = "j", hex = "2f6153", name = "dusk leaf light" },
+  { key = "l", hex = "16232f", name = "dusk leaf shade" },
+  { key = "x", hex = "14101f", name = "soil" },
 }
 
 local colorOf = {}

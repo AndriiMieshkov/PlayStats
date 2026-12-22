@@ -25,7 +25,7 @@ export default function AdminApp() {
     <div className="page">
       <header className="topbar">
         <div>
-          <h1>PlayStats</h1>
+          <h1><img src="/favicon.svg" alt="" width="28" height="28" />PlayStats</h1>
           <p className="subtitle">Admin · moderation and server metrics</p>
         </div>
         <nav className="topbar-links">

@@ -1,36 +1,48 @@
--- Favicon for the games site (16x16): the Hive Mind bee on a dark purple rounded tile, readable on light and
--- dark browser tabs. export.sh writes it as favicon.png (32 px) and apple-touch-icon.png (192 px).
+-- PlayStats logo mark (16x16): a honeycomb cell holding a rising bar chart. It is the favicon of both sites
+-- (export.sh writes favicon.png and apple-touch-icon.png) and is also written as crisp SVG for the page headers.
 local lib = dofile(app.params.lib)
 local out = app.params.out
 
-local icon = lib.newSprite(16, 16, 1)
-local image = lib.image(icon, 1)
+local sprite = lib.newSprite(16, 16, 1)
+local image = lib.image(sprite, 1)
+local FULL = "##############"
+lib.shadeAt(image, {
+  "......##......", "....######....", "..##########..",
+  FULL, FULL, FULL, FULL, FULL, FULL, FULL, FULL,
+  "..##########..", "....######....", "......##......",
+}, { ["#"] = "yellow" }, 1, 1)
+lib.drawRows(image, {
+  "......kk",
+  "......kk",
+  "...kk.kk",
+  "...kk.kk",
+  "kk.kk.kk",
+  "kk.kk.kk",
+  "kk.kk.kk",
+}, 4, 5)
+lib.tag(sprite, "favicon", 1)
+sprite:saveAs(out .. "/favicon.aseprite")
 
--- rounded tile: outline ring, deep purple fill, lighter top-left bevel
+-- SVG: one <rect> per horizontal run of equal pixels
+local rects = {}
 for y = 0, 15 do
-  for x = 0, 15 do
-    local corner = (x == 0 or x == 15) and (y == 0 or y == 15)
-    if not corner then
-      local edge = x == 0 or y == 0 or x == 15 or y == 15
-      local bevel = x == 1 or y == 1
-      image:drawPixel(x, y, lib.color(edge and "k" or (bevel and "v" or "V")))
+  local x = 0
+  while x < 16 do
+    local c = image:getPixel(x, y)
+    local run = 1
+    while x + run < 16 and image:getPixel(x + run, y) == c do run = run + 1 end
+    if app.pixelColor.rgbaA(c) > 0 then
+      rects[#rects + 1] = string.format('<rect x="%d" y="%d" width="%d" height="1" fill="#%02x%02x%02x"/>', x, y, run,
+        app.pixelColor.rgbaR(c), app.pixelColor.rgbaG(c), app.pixelColor.rgbaB(c))
     end
+    x = x + run
   end
 end
-
--- the bee: wings up, striped body shaded like the in-game sprite
-lib.drawRows(image, {
-  "..kk.kk...",
-  ".kWWkWWk..",
-  ".kcWkcWk..",
-}, 3, 2)
-lib.shadeAt(image, {
-  ".#k#k##.",
-  "##k#k###",
-  "##k#k#W#",
-  ".#k#k##.",
-}, { ["#"] = "yellow" }, 4, 6)
-
-lib.tag(icon, "favicon", 1)
-icon:saveAs(out .. "/favicon.aseprite")
-print("Favicon written to " .. out)
+local svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges">'
+  .. table.concat(rects) .. "</svg>\n"
+for _, path in ipairs({ "/../assets/logo.svg", "/../../dashboard/public/favicon.svg" }) do
+  local file = assert(io.open(out .. path, "w"))
+  file:write(svg)
+  file:close()
+end
+print("Logo written to " .. out)

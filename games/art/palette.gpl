@@ -34,3 +34,18 @@ Columns: 8
 200 138  90	light brown
 154  91  52	brown
  94  52  32	dark brown
+ 27  20  51	night
+ 42  28  77	dusk 1
+ 67  42 107	dusk 2
+106  54 128	dusk 3
+155  70 135	dusk 4
+208  96 127	dusk 5
+240 140 108	dusk 6
+255 196 124	sunset
+ 91  52 118	far hill
+ 60  38  89	hill
+ 43  33  72	tree shade
+ 28  58  69	dusk leaf
+ 47  97  83	dusk leaf light
+ 22  35  47	dusk leaf shade
+ 20  16  31	soil

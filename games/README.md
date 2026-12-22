@@ -27,13 +27,14 @@ docker compose up -d                      # from repo root
 python3 -m http.server 5500 -d games      # games on http://localhost:5500
 ```
 
-The games must be opened via `http://localhost:5500`, which is in `CORS_ALLOWED_ORIGINS`. The API URL is set in `config.js`.
+The games must be opened via `http://localhost:5500`, which is in `CORS_ALLOWED_ORIGINS`. The API and dashboard URLs are set in `config.js`.
 
 ## Structure
 
 ```
-config.js                 API base URL
-index.html                game hub
+config.js                 API and dashboard URLs (replaced by the deploy build)
+index.html, hub/          home page: hub.js (cards, best scores), garden.js (animated hero), previews.js (card scenes), paths.js (flight paths),
+                          animate.js (draws only while visible; one still frame with reduced motion)
 shared/playstats-sdk.js   auth, play sessions (events + score submission), leaderboards, live updates (watchGame)
 shared/ui.js              login box, live leaderboard panel, "waking the server" banner
 shared/pixel.js           low-res canvas + offscreen canvas helpers
@@ -41,9 +42,8 @@ shared/game-page.js       page plumbing every game shares: account, leaderboard,
 shared/assets.js          sprite-sheet loader (Aseprite exports)
 shared/sound.js           synthesised 8-bit interaction sounds + shared mute setting
 assets/, art/             sprite sheets and their Aseprite sources (see Art below)
-shared/style.css          retro theme (Press Start 2P font)
+shared/style.css          shared theme: Press Start 2P for titles and scores, Atkinson Hyperlegible for reading
 <game>/index.html, game.js, logic.js (+ logic.test.js)
-hub.js                    game hub page script
 ```
 
 ## Adding a game
@@ -58,7 +58,7 @@ hub.js                    game hub page script
    page.finish({ score, title: 'Game over', text: '…' });  // overlay + saves the score
    ```
 
-3. Add it to `PLAYABLE` in `hub.js`.
+3. Add it to `GAMES` in `hub/hub.js` and give it a card scene in `hub/previews.js`.
 
 Keep the scoring within the game's server-side limits (max score, minimum session length, max points per second), or honest scores will be rejected. If the server can compute a game's score itself (like Queen Bees), implement `ScoreVerifier` in the backend: the submitted score must then match it exactly.
 
@@ -92,14 +92,15 @@ sfx.play('flip');
 Sprites are made in [Aseprite](https://www.aseprite.org) and exported to sprite sheets the games load at runtime.
 
 ```
-art/palette.gpl            32-colour palette shared by all games (load it in Aseprite: Palette > Load)
-art/*.aseprite             editable sources (memory-*, sparkle, hive-*, queen-bees, favicon)
+art/palette.gpl            palette shared by all games: 32 object colours + 15 dusk tones for scenery (load it in Aseprite: Palette > Load)
+art/*.aseprite             editable sources (memory-*, sparkle, hive-*, queen-bees, garden-*, favicon)
 art/scripts/lib.lua        mask-to-pixel-art helpers: 1px outline + 3-tone shading lit from the top-left
 art/scripts/<game>.lua     generate each game's .aseprite files
 art/generate.sh            re-create the .aseprite files from the scripts (overwrites hand edits)
 art/export.sh              export .aseprite files to assets/<game>.png + .json
 assets/<game>.png + .json  what the browser loads (frames named "<file>/<tag>-<frame>")
-favicon.png, apple-touch-icon.png   site icon (32 px / 192 px), exported from art/favicon.aseprite
+favicon.png, apple-touch-icon.png   logo (32 px / 192 px), exported from art/favicon.aseprite
+assets/logo.svg            the same logo as SVG, written by scripts/favicon.lua (also the dashboard's favicon)
 shared/assets.js           loadAtlas(name) → atlas.draw(ctx, 'memory-icons/heart-0', x, y)
 ```
 
@@ -107,4 +108,4 @@ shared/assets.js           loadAtlas(name) → atlas.draw(ctx, 'memory-icons/hea
 
 **Adding sprites to a script:** describe the shape as a mask (`#`, `%`, `+` = shaded materials mapped to colour ramps, any palette letter = that exact colour, `.` = empty) and call `lib.shade(...)`; the outline and lighting are added automatically, so sprites stay consistent.
 
-Sizes: Memory Flip icons 16×16 on 30×38 cards, sparkle 9×9 (4 frames, 80 ms). Hive Mind bees 12×10 (2-frame wings; player yellow, rival lavender), hives 22×20, flowers and honey drop 7×9, grass tile 16×16. Queen Bees queen 15×12 (normal and red "clash" frame). Games draw on a 144 px wide canvas (Queen Bees: 144×144) scaled up with `image-rendering: pixelated`.
+Sizes: Memory Flip icons 16×16 on 30×38 cards, sparkle 9×9 (4 frames, 80 ms). Hive Mind bees 12×10 (2-frame wings; player yellow, rival lavender), hives 22×20, flowers and honey drop 7×9, grass tile 16×16. Queen Bees queen 15×12 (normal and red "clash" frame). Garden (home page): sky 16×180, three 256×72 layers that tile sideways, 48×48 props, bee 24×20 (4 frames). Games draw on a 144 px wide canvas (Queen Bees: 144×144) scaled up with `image-rendering: pixelated`.

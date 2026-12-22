@@ -114,7 +114,7 @@ export default function App() {
       <div className="page">
         <header className="topbar">
           <div>
-            <h1>PlayStats</h1>
+            <h1><img src="/favicon.svg" alt="" width="28" height="28" />PlayStats</h1>
             <p className="subtitle">Gameplay analytics for the PlayStats arcade</p>
           </div>
           <div className="segmented" role="group" aria-label="Color theme">

@@ -1,0 +1,137 @@
+/* Arcade home page only; shared tokens and controls are in shared/style.css. */
+html { scroll-behavior: smooth; }
+
+.skip-link { position: absolute; left: 16px; top: -60px; z-index: 3; padding: 12px 16px; background: var(--accent); color: var(--ink); }
+.skip-link:focus { top: 16px; }
+
+/* ----- hero ----- */
+.hero {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: clamp(460px, 74vh, 660px);
+  background: #2a1c4d;
+  overflow: hidden;
+}
+
+.hero-scene { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+
+.hero-nav, .hero-text {
+  position: relative;
+  width: 100%;
+  max-width: var(--page-width);
+  margin: 0 auto;
+  padding: 16px 24px;
+}
+
+.hero-nav { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.hero-nav a { color: var(--text); text-decoration: none; }
+.hero-brand { display: flex; align-items: center; gap: 12px; font-family: var(--font-pixel); font-size: 14px; }
+.hero-links { display: flex; gap: 8px; }
+.hero-links a { padding: 10px 12px; font-weight: 700; }
+.hero-links a:hover { color: var(--accent); }
+
+.hero-text { padding-top: clamp(16px, 7vh, 72px); }
+
+.hero h1 {
+  margin: 0 0 20px;
+  font-family: var(--font-pixel);
+  font-size: clamp(22px, 4.6vw, 44px);
+  font-weight: 400;
+  line-height: 1.35;
+  color: #fff6e0;
+  text-shadow: 0 4px 0 #1b1433;
+}
+
+.hero p { max-width: 38ch; margin: 0 0 24px; font-size: 19px; text-shadow: 0 2px 0 #1b1433; }
+
+/* ----- games ----- */
+.hub { padding-top: 40px; }
+.hub-title { margin: 0 0 24px; font-family: var(--font-pixel); font-size: 18px; font-weight: 400; color: var(--text); }
+
+.games {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.game-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  color: var(--text);
+  text-decoration: none;
+  background: var(--panel);
+  transition: transform 0.15s steps(3);
+}
+
+.game-card canvas { display: block; width: 100%; aspect-ratio: 16 / 9; image-rendering: pixelated; background: #1b1433; }
+.game-card:hover, .game-card:focus-visible { transform: translateY(-6px); --edge: var(--accent); }
+.game-card-body { display: flex; flex-direction: column; flex: 1; padding: 20px; }
+.game-card h3 { margin: 0 0 10px; font-family: var(--font-pixel); font-size: 15px; font-weight: 400; color: var(--accent); }
+.game-card p { margin: 0 0 16px; }
+
+.game-card .game-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 16px;
+  margin: auto 0 0;
+  font-size: 15px;
+  color: var(--muted);
+}
+
+.game-card-meta strong { color: var(--text); }
+
+/* ----- below the games ----- */
+.hub-more { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 48px; align-items: start; margin-top: 64px; }
+.hub-notes dl { margin: 0; }
+.hub-notes dt { font-weight: 700; font-size: 18px; }
+.hub-notes dd { max-width: 60ch; margin: 4px 0 24px; color: var(--muted); }
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 24px;
+  max-width: var(--page-width);
+  margin: 32px auto 0;
+  padding: 24px;
+  font-size: 15px;
+  color: var(--muted);
+}
+
+.footer p { margin: 0; }
+
+@media (max-width: 680px) {
+  .games { grid-template-columns: minmax(0, 1fr); }
+  .hero { min-height: 540px; }
+}
+
+@media (max-width: 800px) {
+  .hub-more { grid-template-columns: 1fr; gap: 24px; }
+}
+
+@media (max-width: 480px) {
+  .hero-nav, .hero-text { padding-left: 16px; padding-right: 16px; }
+  .hero-nav { padding-right: 8px; gap: 4px; }
+  .hero-brand span { display: none; }
+  .hero-links { gap: 0; }
+  .hero-links a { padding: 10px 8px; }
+  .hero p { font-size: 17px; }
+}
+
+/* Landscape phones: a shorter picture that still fits the text */
+@media (max-height: 500px) {
+  .hero { height: 400px; min-height: 0; }
+  .hero h1 { font-size: 24px; margin-bottom: 12px; }
+  .hero-text { padding-top: 8px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .game-card { transition: none; }
+}

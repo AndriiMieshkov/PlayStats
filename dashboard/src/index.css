@@ -89,6 +89,9 @@ h1, h2, p { margin: 0; }
 }
 
 h1 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   font-family: 'Press Start 2P', var(--font); /* brand mark only; everything else stays in the system sans */
   font-size: 18px;
   margin-bottom: 8px;
