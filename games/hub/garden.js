@@ -1,7 +1,7 @@
 // The garden at dusk behind the hub title: layers from the "garden" sheet drift at different speeds,
 // follow the pointer a little, and bees and fireflies fly between them.
 import { loadAtlas } from '../shared/assets.js';
-import { setupPixelCanvas } from '../shared/pixel.js';
+import { setupPixelCanvas, spot } from '../shared/pixel.js';
 import { animate } from './animate.js';
 import { BEE_WIDTH, crossing, visit, wrap } from './paths.js';
 
@@ -24,8 +24,6 @@ const BEES = [
 ];
 const VISITOR = { speed: 20, reach: 0.68 };
 const WIDE = 260;
-// Fixed pseudo-random spots, so a reload shows the same sky
-export const spot = (i, salt) => ((Math.sin(i * 127.1 + salt * 311.7) * 43758.5453) % 1 + 1) % 1;
 const STARS = Array.from({ length: 70 }, (_, i) => ({ x: spot(i, 1), y: spot(i, 2) ** 1.5 * 84, phase: spot(i, 3) * 7, big: i % 9 === 0 }));
 const FIREFLIES = Array.from({ length: 16 }, (_, i) => ({ x: spot(i, 4), y: 118 + spot(i, 5) * 40, phase: spot(i, 6) * 7 }));
 

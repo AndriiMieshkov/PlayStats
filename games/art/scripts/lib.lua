@@ -74,6 +74,7 @@ lib.RAMPS = {
   gold = { "Y", "u", "N" },
   cyan = { "c", "C", "t" },
   ice = { "W", "c", "C" },
+  teal = { "C", "t", "D" },
   glass = { "W", "c", "s" },
   blue = { "b", "B", "D" },
   purple = { "p", "P", "v" },

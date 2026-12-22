@@ -103,6 +103,27 @@ describe('garden sprite sheet', () => {
   });
 });
 
+describe('dodge-runner sprite sheet', () => {
+  const { data, frames, png } = loadSheet('dodge-runner');
+
+  it('matches its PNG and has every frame the game draws', () => {
+    assert.deepEqual(png, { w: data.meta.size.w, h: data.meta.size.h });
+    const expected = {
+      'runner-beetle/run': [4, 28, 24], 'runner-beetle/jump': [2, 28, 24], 'runner-beetle/slide': [2, 28, 24], 'runner-beetle/crash': [1, 28, 24],
+      'runner-things/mushroom': [1, 32, 24], 'runner-things/pot': [1, 32, 24], 'runner-things/bramble': [1, 32, 24],
+      'runner-flyers/spider': [2, 24, 20], 'runner-flyers/wasp': [2, 24, 20], 'runner-pollen/pollen': [4, 11, 11],
+      'runner-sky/dusk': [1, 16, 190], 'runner-sky/night': [1, 16, 190], 'runner-sky/dawn': [1, 16, 190], 'runner-ground/path': [1, 64, 28],
+    };
+    for (const [name, [count, w, h]] of Object.entries(expected)) {
+      for (let i = 0; i < count; i++) {
+        const f = frames.get(`${name}-${i}`);
+        assert.ok(f, `missing ${name}-${i}`);
+        assert.deepEqual([f.w, f.h], [w, h], name);
+      }
+    }
+  });
+});
+
 describe('favicon', () => {
   it('exists at tab and home-screen sizes', () => {
     assert.deepEqual(pngSize(new URL('../favicon.png', import.meta.url)), { w: 32, h: 32 });

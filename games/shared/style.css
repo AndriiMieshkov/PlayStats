@@ -106,6 +106,11 @@ a { color: var(--accent); }
   cursor: pointer;
 }
 
+.stage-wide {                /* 232×132 canvas, 232×190 on phones; at least 440px wide so the overlay fits */
+  --ratio: 1.7576;
+  max-width: max(min(100%, 440px), min(696px, calc((100vh - 150px) * var(--ratio))));
+}
+
 .stage canvas.drag-input { touch-action: none; } /* boards you drag across: a swipe marks cells instead of scrolling */
 
 .hud {
@@ -130,9 +135,11 @@ a { color: var(--accent); }
   background: rgba(20, 16, 31, 0.82);
 }
 
+.overlay-light { background: rgba(20, 16, 31, 0.66); } /* lets the demo game behind it show */
+
 .overlay[hidden] { display: none; }
 .overlay h2 { font-family: var(--font-pixel); font-size: 18px; font-weight: 400; line-height: 1.4; margin: 0; color: var(--accent); }
-.overlay p { max-width: 34ch; margin: 0; }
+.overlay p { max-width: 34ch; margin: 0; text-wrap: balance; }
 .overlay .big { font-family: var(--font-pixel); font-size: 28px; }
 .overlay .result { color: var(--good); }
 .overlay .result:empty { display: none; }
@@ -220,7 +227,7 @@ a { color: var(--accent); }
 
 /* ----- game notes (below the stage) ----- */
 .status-line { min-height: 1.5em; margin: 8px 2px; color: var(--accent); }
-.explain { margin-top: 8px; }
+.explain { margin-top: 28px; }
 .explain p { color: var(--muted); margin: 0 0 10px; }
 .explain strong, .explain em { color: var(--text); font-style: normal; }
 .explain h2 + p { margin-top: 0; }

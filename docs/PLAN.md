@@ -20,7 +20,7 @@
 | 15 | Queen Bees: server-generated logic puzzles with a unique solution (generator + solver), boards checked, timed and scored by the server (V10, `ScoreVerifier`); responsive fix for short landscape screens | ✅ |
 | 16 | Hive Mind redesign: hidden flowers and report markers, both hives fly at once and watch each other, patches bloom during the week; balance tests with simulated players | ✅ |
 | 17 | Design upgrade: shared logo and type, arcade home page with an animated pixel garden and live game previews | ✅ |
-| 18 | Dodge Runner: the last game | |
+| 18 | Dodge Runner: seeded endless course with an autopilot that proves it can be survived, parallax garden from dusk to dawn | ✅ |
 | 19 | Older games: start and result screens, Stack Tower art | |
 | 20 | Dashboard redesign: opens on real data, all-games overview, matches the arcade | |
 | 21 | Finish: accessibility, speed, link previews, screenshots | |

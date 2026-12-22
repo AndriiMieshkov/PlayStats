@@ -86,6 +86,14 @@ html { scroll-behavior: smooth; }
 
 .game-card-meta strong { color: var(--text); }
 
+/* The first game gets a wide card: picture on the left, text beside it */
+@media (min-width: 681px) {
+  .games li:first-child { grid-column: 1 / -1; }
+  .games li:first-child .game-card { display: grid; grid-template-columns: 3fr 2fr; }
+  .games li:first-child .game-card-body { padding: 28px; }
+  .games li:first-child h3 { font-size: 20px; margin-bottom: 16px; }
+}
+
 /* ----- below the games ----- */
 .hub-more { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 48px; align-items: start; margin-top: 64px; }
 .hub-notes dl { margin: 0; }

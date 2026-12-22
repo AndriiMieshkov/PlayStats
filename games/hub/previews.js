@@ -1,8 +1,7 @@
 // Game card art: each preview is a tiny looping scene drawn with the game's own sprites and colours.
 import { loadAtlas } from '../shared/assets.js';
-import { setupPixelCanvas } from '../shared/pixel.js';
+import { setupPixelCanvas, spot } from '../shared/pixel.js';
 import { animate } from './animate.js';
-import { spot } from './garden.js';
 
 const W = 160;
 const H = 90;
@@ -141,19 +140,60 @@ function queenBees(ctx, atlas) {
   };
 }
 
+/** The beetle runs on the spot while the garden scrolls by; it hops over what comes and slides under the spider. */
+function dodgeRunner(ctx, garden, runner) {
+  const GROUND = H - 18;
+  const SPEED = 62;
+  const LAP = 330;
+  const COURSE = [['mushroom', 70], ['spider', 180], ['pot', 280]];
+  const tile = (atlas, frame, width, offset, y) => {
+    for (let x = -Math.round(offset % width); x < W; x += width) atlas.draw(ctx, frame, x, y);
+  };
+  return (t) => {
+    const at = t * SPEED;
+    tile(runner, 'runner-sky/dusk-0', 16, 0, H - 190);
+    tile(garden, 'garden-layers/hills-0', 256, at * 0.1, GROUND - 78);
+    tile(garden, 'garden-layers/trees-0', 256, at * 0.25, GROUND - 70);
+    tile(garden, 'garden-layers/bed-0', 256, at * 0.5, GROUND - 58);
+    tile(runner, 'runner-ground/path-0', 64, at, GROUND);
+    let lift = 0;
+    let pose = `run-${Math.floor(t * 14) % 4}`;
+    for (const [kind, spotX] of COURSE) {
+      const x = ((spotX - at) % LAP + LAP) % LAP - 40; // 0 = left edge
+      const near = (x - 40) / SPEED; // seconds until it meets the beetle
+      if (kind === 'spider') {
+        ctx.fillStyle = '#a99bc2';
+        ctx.fillRect(Math.round(x), 0, 1, GROUND - 18);
+        runner.draw(ctx, `runner-flyers/spider-${Math.floor(t * 5) % 2}`, Math.round(x) - 12, GROUND - 25);
+        if (Math.abs(near) < 0.4) pose = `slide-${Math.floor(t * 12) % 2}`;
+      } else {
+        runner.draw(ctx, `runner-things/${kind}-0`, Math.round(x) - 16, GROUND - 23);
+        if (Math.abs(near) < 0.34) {
+          lift = 38 * (1 - (near / 0.34) ** 2);
+          pose = `jump-${Math.floor(t * 20) % 2}`;
+        }
+        const above = Math.round(x) - 5;
+        if (near > 0) runner.draw(ctx, `runner-pollen/pollen-${Math.floor(t * 10) % 4}`, above, GROUND - 56);
+      }
+    }
+    runner.draw(ctx, `runner-beetle/${pose}`, 26, Math.round(GROUND - 23 - lift));
+  };
+}
+
 const SCENES = {
+  'dodge-runner': { scene: dodgeRunner, atlases: ['garden', 'dodge-runner'], still: 0.35 },
   'stack-tower': { scene: stackTower, still: 5 },
-  'memory-flip': { scene: memoryFlip, atlas: 'memory-flip', still: 3.2 },
-  'hive-mind': { scene: hiveMind, atlas: 'hive-mind', still: 1.1 },
-  'queen-bees': { scene: queenBees, atlas: 'queen-bees', still: 4.2 },
+  'memory-flip': { scene: memoryFlip, atlases: ['memory-flip'], still: 3.2 },
+  'hive-mind': { scene: hiveMind, atlases: ['hive-mind'], still: 1.1 },
+  'queen-bees': { scene: queenBees, atlases: ['queen-bees'], still: 4.2 },
 };
 
 /** Draws the still picture and plays the scene while the card is hovered or focused (always, on touch screens). */
 export async function mountPreview(card, slug) {
-  const { scene, atlas, still } = SCENES[slug];
+  const { scene, atlases = [], still } = SCENES[slug];
   const canvas = card.querySelector('canvas');
   const ctx = setupPixelCanvas(canvas, W, H);
-  const draw = scene(ctx, atlas && await loadAtlas(atlas));
+  const draw = scene(ctx, ...await Promise.all(atlases.map(loadAtlas)));
   const touch = matchMedia('(hover: none)').matches;
   const animation = animate(canvas, draw, { startAt: still, playing: touch });
   if (touch) return;

@@ -52,12 +52,13 @@ Deployment: [docs/DEPLOY.md](docs/DEPLOY.md) (Render + Neon + Vercel, all free t
 
 | Game | Idea |
 |------|------|
+| **Dodge Runner** | An endless runner: a beetle courier jumps and slides through a parallax garden from dusk to dawn. Courses come from a seeded generator, and an autopilot in the tests proves they can always be survived. |
 | **Queen Bees** | A logic puzzle (one-star Star Battle): one queen per row, column and flower bed, none touching. **The server generates every board** with exactly one solution (plant a solution, grow regions around it, then repair regions until a backtracking solver finds no second solution), checks and times each answer, and computes the score; the answer never reaches the browser. 3 boards per run: 6×6, 7×7, 8×8. |
 | **Hive Mind** | Out-forage a rival hive driven by the **Bees Algorithm** (Pham et al., 2005): scouts, elite/selected sites, neighbourhood shrinking and site abandonment on a meadow that depletes as bees harvest it and keeps blooming new patches. **A fair fight:** the flowers are hidden, both hives see only what bees report, both fly at the same time and both watch each other's bees. Balance is tested with simulated players: random tapping wins ~4%, a sensible search ~40%, careful play ~70%. A toggle draws the algorithm's search areas live. |
 | **Stack Tower** | Timing game: drop sliding blocks; overhangs are cut, perfect drops build a combo. |
 | **Memory Flip** | Find 8 pairs fast with few misses. |
 
-All four are vanilla JS on a 144 px canvas with Aseprite pixel art and synthesised 8-bit sounds (no engine, no audio files).
+All five are vanilla JS on a small pixel canvas with Aseprite pixel art and synthesised 8-bit sounds (no engine, no audio files).
 
 ## Features
 
@@ -149,7 +150,7 @@ docker compose up -d   # Postgres 18 on localhost:5432
 ### Games
 
 ```bash
-python3 -m http.server 5500 -d games   # http://localhost:5500 (backend must be running)
+npm start --prefix games               # http://localhost:5500 (backend must be running)
 ```
 
 See [games/README.md](games/README.md) for the SDK and how to add a game. Tests: `cd games && npm test` (Node's built-in runner, no dependencies).

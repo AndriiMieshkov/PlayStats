@@ -112,6 +112,19 @@ export const SOUND_LIBRARY = {
 
   clash: (ctx, out, t) => tone(ctx, out, t, { type: 'sawtooth', from: 160, to: 120, duration: 0.18, volume: 0.15 }),
 
+  jump: (ctx, out, t) => tone(ctx, out, t, { from: 300, to: 620, duration: 0.11, volume: 0.18 }),
+
+  slide: (ctx, out, t) => noise(ctx, out, t, { duration: 0.16, frequency: 1500, q: 0.7, volume: 0.4 }),
+
+  land: (ctx, out, t) => noise(ctx, out, t, { duration: 0.05, filter: 'lowpass', frequency: 500, volume: 0.45 }),
+
+  pollen: (ctx, out, t) => tone(ctx, out, t, { type: 'triangle', from: 1175, to: 1568, duration: 0.07, volume: 0.28 }),
+
+  crash: (ctx, out, t) => {
+    noise(ctx, out, t, { duration: 0.18, filter: 'lowpass', frequency: 1200, volume: 0.7 });
+    tone(ctx, out, t, { from: 330, to: 70, duration: 0.35, volume: 0.24 });
+  },
+
   solved: (ctx, out, t) => arpeggio(ctx, out, t, [C5, C5 * 2 ** (4 / 12), C5 * 2 ** (7 / 12), C5 * 2],
     { step: 0.08, type: 'triangle', volume: 0.35 }),
 };

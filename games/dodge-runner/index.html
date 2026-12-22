@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dodge Runner · PlayStats</title>
+  <link rel="icon" type="image/png" href="../favicon.png">
+  <link rel="apple-touch-icon" href="../apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Press+Start+2P&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../shared/style.css">
+</head>
+<body>
+  <div class="page">
+    <header class="topbar">
+      <div class="brand">
+        <a href="../" aria-label="PlayStats Arcade, all games"><img src="../assets/logo.svg" alt="" width="32" height="32"></a>
+        <h1>Dodge Runner</h1>
+      </div>
+      <div class="topbar-actions">
+        <button class="btn btn-small" id="sound" type="button" aria-pressed="true">Sound: on</button>
+        <a href="../">&larr; All games</a>
+      </div>
+    </header>
+    <div id="server-status" hidden></div>
+
+    <div class="layout">
+      <main>
+        <div class="hud">
+          <span><strong id="metres">0</strong> m</span>
+          <span>Pollen <strong id="pollen">0</strong></span>
+          <span>Score <strong id="score">0</strong></span>
+        </div>
+        <div class="stage stage-wide">
+          <canvas id="game" class="drag-input" aria-label="Dodge Runner game"></canvas>
+          <div class="overlay overlay-light" id="overlay">
+            <h2 id="overlay-title">Dodge Runner</h2>
+            <p id="overlay-text">Jump over what grows. Slide under what hangs or flies.</p>
+            <p class="big" id="overlay-score" hidden></p>
+            <p class="result" id="overlay-result"></p>
+            <button class="btn" id="play" type="button">Play</button>
+          </div>
+        </div>
+        <section class="panel explain">
+          <h2>How to play</h2>
+          <p><strong>Jump:</strong> Space or &uarr;, or tap the right half. Hold for a higher jump, let go early for a hop.</p>
+          <p><strong>Slide:</strong> hold &darr;, or hold the left half. In the air it brings you down fast.</p>
+          <p><strong>Pause:</strong> P or Escape. The game also pauses when you switch tabs.</p>
+          <p>Every metre is a point and every grain of pollen is worth ten. The path gets faster, but there is always a way through: each course is new, and an automatic player tests that they can be survived.</p>
+        </section>
+      </main>
+      <aside>
+        <section class="panel" id="account"></section>
+        <section class="panel" id="leaderboard"></section>
+      </aside>
+    </div>
+  </div>
+  <script type="module" src="./game.js"></script>
+</body>
+</html>

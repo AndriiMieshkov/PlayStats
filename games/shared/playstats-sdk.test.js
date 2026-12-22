@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { afterEach, it } from 'node:test';
-import { startSession, watchGame } from './playstats-sdk.js';
+import { newSessionId, startSession, watchGame } from './playstats-sdk.js';
 
 /** Minimal stand-in for the browser's EventSource. */
 class FakeEventSource {
@@ -81,4 +81,16 @@ it('Queen Bees board errors reach the game', async () => {
     : new Response(JSON.stringify({ detail: 'Solve board 1 first' }), { status: 409 }));
   const session = startSession('queen-bees');
   await assert.rejects(session.board(2), { status: 409, detail: 'Solve board 1 first' });
+});
+
+it('makes valid session ids without crypto.randomUUID (plain http on a local network)', () => {
+  const native = crypto.randomUUID;
+  Object.defineProperty(crypto, 'randomUUID', { value: undefined, configurable: true });
+  try {
+    const ids = Array.from({ length: 50 }, newSessionId);
+    for (const id of ids) assert.match(id, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+    assert.equal(new Set(ids).size, 50);
+  } finally {
+    Object.defineProperty(crypto, 'randomUUID', { value: native, configurable: true });
+  }
 });
