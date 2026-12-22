@@ -48,5 +48,10 @@ export async function loadAtlas(name) {
       const f = frame(frameName);
       ctx.drawImage(image, f.x, f.y, f.w, f.h, x, y, width ?? f.w, height ?? f.h);
     },
+    /** Repeats a frame across the whole canvas at height y, scrolled `offset` px to the left. */
+    tile(ctx, frameName, y, offset = 0) {
+      const { w } = frame(frameName);
+      for (let x = -Math.floor(offset % w); x < ctx.canvas.width; x += w) this.draw(ctx, frameName, x, y);
+    },
   };
 }

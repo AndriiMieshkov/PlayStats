@@ -31,5 +31,7 @@ export function toCanvasPoint(canvas, event) {
   };
 }
 
+export const clamp01 = (t) => Math.max(0, Math.min(1, t));
+
 /** Pseudo-random number 0..1 for item i: scatters stars and the like, the same way after every reload. */
 export const spot = (i, salt) => ((Math.sin(i * 127.1 + salt * 311.7) * 43758.5453) % 1 + 1) % 1;

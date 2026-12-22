@@ -4,8 +4,9 @@
 import { loadAtlas } from '../shared/assets.js';
 import { createGamePage } from '../shared/game-page.js';
 import { createOffscreen, setupPixelCanvas, toCanvasPoint } from '../shared/pixel.js';
+import { createRng } from '../shared/rng.js';
 import {
-  BEES_PER_DAY, DAYS, FIELD, HEIGHT, HIVES, SOUNDS, WIDTH, blooming, createBeesAlgorithm, createMeadow, createRng,
+  BEES_PER_DAY, DAYS, FIELD, HEIGHT, HIVES, SOUNDS, WIDTH, blooming, createBeesAlgorithm, createMeadow,
   harvest, scoreFor, setDay,
 } from './logic.js';
 

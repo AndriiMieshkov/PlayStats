@@ -45,9 +45,9 @@ export function mountAccount(element) {
         <button type="button" class="tab ${isRegister ? 'active' : ''}" data-mode="register">Sign up</button>
       </div>
       <form class="form">
-        <input name="username" placeholder="Username" autocomplete="username" required minlength="3" maxlength="32">
-        ${isRegister ? '<input name="email" type="email" placeholder="Email" autocomplete="email" required>' : ''}
-        <input name="password" type="password" placeholder="Password" required
+        <input name="username" aria-label="Username" placeholder="Username" autocomplete="username" required minlength="3" maxlength="32">
+        ${isRegister ? '<input name="email" type="email" aria-label="Email" placeholder="Email" autocomplete="email" required>' : ''}
+        <input name="password" type="password" aria-label="Password" placeholder="Password" required
           autocomplete="${isRegister ? 'new-password' : 'current-password'}" ${isRegister ? 'minlength="8"' : ''}>
         <button class="btn" type="submit">${isRegister ? 'Create account' : 'Log in'}</button>
         <p class="form-error" role="alert"></p>

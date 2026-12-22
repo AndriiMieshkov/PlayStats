@@ -50,6 +50,8 @@ Create **two** projects from the same repo (**Add New → Project**, import the 
 
 Build settings come from each folder's `vercel.json`; leave them as detected. Deploy both and note their URLs, e.g. `https://playstats-games.vercel.app`.
 
+Link previews (`og:` tags in the `index.html` files) need absolute addresses, so they name the live sites. Change them if you deploy to other domains.
+
 ## 4. Allow the sites in CORS
 
 In Render → `playstats-api` → **Environment**, set

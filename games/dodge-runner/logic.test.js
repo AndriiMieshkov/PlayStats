@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+import { createRng } from '../shared/rng.js';
 import {
-  GRAVITY, JUMP_SPEED, OBSTACLES, PLAYER, STEP, autopilot, createRng, createRun, metres, score, skyAt, speedAt, step,
+  GRAVITY, JUMP_SPEED, OBSTACLES, PLAYER, STEP, autopilot, createRun, metres, score, skyAt, speedAt, step,
 } from './logic.js';
 
 const IDLE = { jump: false, slide: false };

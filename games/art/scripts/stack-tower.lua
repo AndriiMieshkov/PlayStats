@@ -58,7 +58,6 @@ stand:saveAs(out .. "/stack-stand.aseprite")
 
 -- ---------------------------------------------------------------------------------------------------------------
 -- Skies, 16x256, tile sideways
-local BAYER = { { 0, 8, 2, 10 }, { 12, 4, 14, 6 }, { 3, 11, 1, 9 }, { 15, 7, 13, 5 } }
 local SKIES = {
   { name = "dusk", stops = { { 0, "1" }, { 50, "2" }, { 104, "3" }, { 140, "4" }, { 166, "5" }, { 186, "6" }, { 208, "7" }, { 256, "8" } } },
   { name = "night", stops = { { 0, "x" }, { 90, "1" }, { 160, "2" }, { 215, "3" }, { 256, "4" } } },
@@ -66,16 +65,7 @@ local SKIES = {
 }
 local sky = lib.newSprite(16, 256, #SKIES)
 for n, look in ipairs(SKIES) do
-  local image = lib.image(sky, n)
-  for i = 1, #look.stops - 1 do
-    local from, to = look.stops[i], look.stops[i + 1]
-    for y = from[1], to[1] - 1 do
-      local t = (y - from[1]) / (to[1] - from[1])
-      for x = 0, 15 do
-        image:drawPixel(x, y, lib.color((BAYER[y % 4 + 1][x % 4 + 1] + 0.5) / 16 < t and to[2] or from[2]))
-      end
-    end
-  end
+  lib.drawSky(lib.image(sky, n), look.stops)
   lib.tag(sky, look.name, n)
 end
 sky:saveAs(out .. "/stack-sky.aseprite")

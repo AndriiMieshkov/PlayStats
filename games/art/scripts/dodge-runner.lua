@@ -198,8 +198,6 @@ pollen:saveAs(out .. "/runner-pollen.aseprite")
 
 -- ---------------------------------------------------------------------------------------------------------------
 -- Skies (16x190, tile sideways) with ordered dithering.
-local BAYER = { { 0, 8, 2, 10 }, { 12, 4, 14, 6 }, { 3, 11, 1, 9 }, { 15, 7, 13, 5 } }
-local function dither(x, y) return (BAYER[y % 4 + 1][x % 4 + 1] + 0.5) / 16 end
 local SKIES = {
   { name = "dusk", stops = { { 0, "1" }, { 50, "2" }, { 84, "3" }, { 108, "4" }, { 126, "5" }, { 142, "6" }, { 158, "7" }, { 190, "8" } } },
   { name = "night", stops = { { 0, "x" }, { 50, "1" }, { 96, "2" }, { 134, "3" }, { 190, "4" } } },
@@ -207,14 +205,7 @@ local SKIES = {
 }
 local sky = lib.newSprite(16, 190, #SKIES)
 for n, look in ipairs(SKIES) do
-  local image = lib.image(sky, n)
-  for i = 1, #look.stops - 1 do
-    local from, to = look.stops[i], look.stops[i + 1]
-    for y = from[1], to[1] - 1 do
-      local t = (y - from[1]) / (to[1] - from[1])
-      for x = 0, 15 do image:drawPixel(x, y, lib.color(dither(x, y) < t and to[2] or from[2])) end
-    end
-  end
+  lib.drawSky(lib.image(sky, n), look.stops)
   lib.tag(sky, look.name, n)
 end
 sky:saveAs(out .. "/runner-sky.aseprite")
@@ -233,8 +224,8 @@ for x = 0, 63 do
     local key
     if y == 0 then key = "g" elseif y == 1 then key = "G" elseif y == 2 then key = "h"
     elseif y < 5 then key = "m"
-    elseif y < 13 then key = dither(x, y) < (y - 5) / 9 and "m" or "N"
-    else key = dither(x, y) < (y - 13) / 12 and "x" or "m" end
+    elseif y < 13 then key = lib.dither(x, y) < (y - 5) / 9 and "m" or "N"
+    else key = lib.dither(x, y) < (y - 13) / 12 and "x" or "m" end
     path:drawPixel(x, y, lib.color(key))
   end
   for y = 3, 2 + random(3) do path:drawPixel(x, y, lib.color("h")) end -- roots of the turf

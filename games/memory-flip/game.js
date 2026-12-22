@@ -1,7 +1,7 @@
 // Memory Flip: find the 8 pairs on a 4×4 board. Scoring and dealing live in logic.js.
 import { loadAtlas } from '../shared/assets.js';
 import { createGamePage } from '../shared/game-page.js';
-import { createOffscreen, setupPixelCanvas, toCanvasPoint } from '../shared/pixel.js';
+import { clamp01, createOffscreen, setupPixelCanvas, toCanvasPoint } from '../shared/pixel.js';
 import { drawCloth } from './cloth.js';
 import { ICONS, SOUNDS, createDeck, scoreFor } from './logic.js';
 
@@ -193,8 +193,6 @@ function playDemo(now) {
 }
 
 // ---------- draw ----------
-
-const clamp01 = (t) => Math.max(0, Math.min(1, t));
 
 function drawCard(card, now) {
   // Flip by squashing horizontally: back shrinks to 0, then the face grows back while the card is lifted

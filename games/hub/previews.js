@@ -1,6 +1,6 @@
 // Game card art: each preview is a tiny looping scene drawn with the game's own sprites and colours.
 import { loadAtlas } from '../shared/assets.js';
-import { setupPixelCanvas, spot } from '../shared/pixel.js';
+import { clamp01, setupPixelCanvas, spot } from '../shared/pixel.js';
 import { drawCloth } from '../memory-flip/cloth.js';
 import { DEMO_QUEENS, DEMO_REGIONS } from '../queen-bees/demo-board.js';
 import { BOX_H, createBoxes } from '../stack-tower/boxes.js';
@@ -11,7 +11,6 @@ const H = 90;
 const OUTLINE = '#1a1423';
 
 const ease = (t) => 1 - (1 - t) ** 3;
-const clamp01 = (t) => Math.max(0, Math.min(1, t));
 
 function dots(ctx, count, color) {
   ctx.fillStyle = color;
@@ -29,11 +28,11 @@ function stackTower(ctx, garden, runner, sprites) {
     const placed = 2 + step;
     const camera = Math.round(Math.max(0, placed - 3 + ease(clamp01(part * 3))) * BOX_H);
     const ground = H - 10 + camera;
-    for (let x = 0; x < W; x += 16) sprites.draw(ctx, 'stack-sky/dusk-0', x, -120 + Math.round(camera * 0.3));
+    sprites.tile(ctx, 'stack-sky/dusk-0', -120 + Math.round(camera * 0.3));
     garden.draw(ctx, 'garden-layers/hills-0', -40, ground - 80 - Math.round(camera * 0.5));
     garden.draw(ctx, 'garden-layers/trees-0', -60, ground - 70 - Math.round(camera * 0.3));
     garden.draw(ctx, 'garden-layers/bed-0', -20, ground - 58);
-    for (let x = 0; x < W; x += 64) runner.draw(ctx, 'runner-ground/path-0', x, ground);
+    runner.tile(ctx, 'runner-ground/path-0', ground);
     sprites.draw(ctx, 'stack-stand/bench-0', (W - 88) / 2, ground - 11);
     const top = (i) => ground - 11 - (i + 1) * BOX_H;
     const width = (i) => widths[Math.min(i, 6)];
@@ -137,16 +136,13 @@ function dodgeRunner(ctx, garden, runner) {
   const SPEED = 62;
   const LAP = 330;
   const COURSE = [['mushroom', 70], ['spider', 180], ['pot', 280]];
-  const tile = (atlas, frame, width, offset, y) => {
-    for (let x = -Math.round(offset % width); x < W; x += width) atlas.draw(ctx, frame, x, y);
-  };
   return (t) => {
     const at = t * SPEED;
-    tile(runner, 'runner-sky/dusk-0', 16, 0, H - 190);
-    tile(garden, 'garden-layers/hills-0', 256, at * 0.1, GROUND - 78);
-    tile(garden, 'garden-layers/trees-0', 256, at * 0.25, GROUND - 70);
-    tile(garden, 'garden-layers/bed-0', 256, at * 0.5, GROUND - 58);
-    tile(runner, 'runner-ground/path-0', 64, at, GROUND);
+    runner.tile(ctx, 'runner-sky/dusk-0', H - 190);
+    garden.tile(ctx, 'garden-layers/hills-0', GROUND - 78, at * 0.1);
+    garden.tile(ctx, 'garden-layers/trees-0', GROUND - 70, at * 0.25);
+    garden.tile(ctx, 'garden-layers/bed-0', GROUND - 58, at * 0.5);
+    runner.tile(ctx, 'runner-ground/path-0', GROUND, at);
     let lift = 0;
     let pose = `run-${Math.floor(t * 14) % 4}`;
     for (const [kind, spotX] of COURSE) {

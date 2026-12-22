@@ -400,6 +400,7 @@ h2, h3 { font: 400 13px/1.6 var(--font-pixel); color: var(--heading); }
 
 /* ----- admin ----- */
 .topbar-links { display: flex; align-items: center; gap: 16px; font-size: 14px; }
+.topbar-links a { padding: 6px 0; }
 .card-title { margin-bottom: 12px; }
 .section-note { color: var(--text-muted); font-size: 14px; }
 .section-note code { font-size: 14px; }

@@ -17,17 +17,23 @@ A mini-game platform with leaderboards and analytics. Players play small HTML5 g
 
 The API runs on a free plan that sleeps when idle, so the first request can take up to a minute ("Waking the server…").
 
-| Dashboard | Queen Bees |
-|---|---|
-| ![Analytics dashboard](docs/screenshots/dashboard.jpg) | ![Queen Bees: a server-generated 8×8 board with queens and marks](docs/screenshots/queen-bees.jpg) |
+![Dodge Runner: a beetle jumps mushrooms and collects pollen in a pixel garden at dusk](docs/screenshots/dodge-runner.gif)
 
-| Hive Mind | Stack Tower |
-|---|---|
-| ![Hive Mind game with the rival's search areas shown](docs/screenshots/hive-mind.jpg) | ![Stack Tower game](docs/screenshots/stack-tower.jpg) |
+*Dodge Runner, played by the autopilot that also proves every course can be survived.*
 
-| Memory Flip | |
+| Arcade | Dashboard |
 |---|---|
-| ![Memory Flip game](docs/screenshots/memory-flip.jpg) | |
+| ![Arcade home page with an animated pixel garden](docs/screenshots/arcade.jpg) | ![Dashboard overview of all games in the dark theme](docs/screenshots/dashboard.jpg) |
+
+| Queen Bees | Hive Mind |
+|---|---|
+| ![Queen Bees: a server-generated 8×8 board with queens and marks](docs/screenshots/queen-bees.jpg) | ![Hive Mind: bees of both hives over a meadow with report markers](docs/screenshots/hive-mind.jpg) |
+
+| Stack Tower | Memory Flip |
+|---|---|
+| ![Stack Tower: a bee carries a hive box over the tower](docs/screenshots/stack-tower.jpg) | ![Memory Flip: a matched pair of coins sparkles](docs/screenshots/memory-flip.jpg) |
+
+The dashboard also has a [light theme](docs/screenshots/dashboard-light.jpg). Much of the activity on the live site comes from demo bots that play the real games at human speed.
 
 **Admin panel:** server counters (accepted scores, rejected cheats by reason, rate-limit hits), database totals, open live streams and recent scores with their pace against the game's limit. Suspiciously fast scores are flagged, and removing one takes two clicks and writes an audit log line.
 
@@ -41,9 +47,9 @@ Deployment: [docs/DEPLOY.md](docs/DEPLOY.md) (Render + Neon + Vercel, all free t
 |-------|------|
 | Backend | Java 21, Spring Boot 4, Gradle, Spring Security (JWT) |
 | Database | PostgreSQL, Flyway migrations |
-| Dashboard | React 19, Vite, TypeScript, Recharts, Vitest |
+| Dashboard | React 19, Vite, TypeScript, Recharts |
 | Games | HTML5 canvas, vanilla JS modules, Aseprite pixel art, Web Audio synth |
-| Testing | JUnit 5, Testcontainers |
+| Testing | JUnit 5, Testcontainers, Vitest, Testing Library, Node's test runner |
 | Observability | Spring Boot Actuator, Micrometer + Prometheus, structured JSON logs (ECS) with request ids |
 | DevOps | Docker, Docker Compose, GitHub Actions |
 | Hosting | Render (API, Docker), Neon (Postgres), Vercel (games, dashboard) |
@@ -69,6 +75,7 @@ All five are vanilla JS on a small pixel canvas with Aseprite pixel art and synt
 - Gameplay analytics (start / finish / drop-off funnel) with data retention
 - Dashboard that opens on an overview of all games, with a page per game: plays per day, completion rate, drop-off funnel, top players and a live activity feed
 - **Live updates** over Server-Sent Events: leaderboards and dashboard stats refresh the moment someone plays
+- **Accessible and responsive:** labelled controls, keyboard play, reduced motion respected, light and dark dashboard, no sideways scrolling from 320 px up
 - **Admin panel** for moderation (remove cheated scores) and server metrics
 - **Production readiness:** Prometheus metrics, JSON logs with request ids, audit log, health checks
 - OpenAPI / Swagger docs
@@ -121,7 +128,7 @@ sequenceDiagram
 | **Queen Bees is played against the server**: it issues each board, keeps the answer, checks and times solutions and computes the score (`ScoreVerifier`) | For a puzzle, plausibility limits aren't enough: a typed-in score would look like a fast solve. Now a score can only come from boards the server saw solved, and reloading returns the same board with the same clock | Needs the server to play (other games work offline); a script that solves boards and waits like a person can still score well, which is true of any puzzle site |
 | **Stats = daily rollups + recent raw events** | The database stays small (raw events kept 90 days) while every number stays exact, because rollup columns are only counts and sums | Distinct players can't be added across days, so that tile is blank for ranges that reach rolled-up days |
 | **JPA for CRUD, plain SQL (`JdbcClient`) for reporting** | Leaderboards and stats need `DISTINCT ON`, `FILTER` and CTEs, which are clearer in SQL than in an ORM | Two data-access styles, each used where it fits |
-| **Server-Sent Events, not WebSockets** for live updates | Traffic is one way (server → browser); SSE is plain HTTP, passes proxies and CORS like any GET, and `EventSource` reconnects by itself. Events go out after the database commit, from a background thread, so a slow viewer never delays a score | Subscribers live in memory, so it works for one API instance; several instances would need a shared channel such as Postgres `LISTEN/NOTIFY` |
+| **Server-Sent Events, not WebSockets** for live updates | Traffic is one way (server → browser); SSE is plain HTTP, passes proxies and CORS like any GET, and `EventSource` reconnects by itself (the clients also retry when the server refuses a stream). Events go out after the database commit, from a background thread, so a slow viewer never delays a score | Subscribers live in memory, so it works for one API instance; several instances would need a shared channel such as Postgres `LISTEN/NOTIFY` |
 | **In-memory fixed-window rate limits** | Simple, fast and enough for one instance on a free plan | Counters reset on restart and aren't shared between instances (Redis would be the next step) |
 | **Roles in the signed JWT; admins named in `ADMIN_USERNAMES`** | No endpoint can grant a role, so a player account has no path to admin, and the admin list lives in the host's environment, not in Git | A role change takes effect at the next login (tokens last 60 minutes) |
 | **Metrics as Micrometer counters** | One source for both the admin panel and Prometheus (`/actuator/prometheus`) | Counters restart with the server; the panel says "since the server started" |
@@ -132,7 +139,8 @@ sequenceDiagram
 backend/     Spring Boot API
 dashboard/   React dashboard
 games/       HTML5 games
-docs/        Architecture and API notes
+docs/        Roadmap, deployment guide, screenshots, demo data
+scripts/     QA checks and a security smoke test
 ```
 
 ## Getting started

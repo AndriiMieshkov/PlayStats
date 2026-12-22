@@ -4,6 +4,18 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Hive Mind · PlayStats</title>
+  <meta name="description" content="Find the hidden nectar before a rival hive that runs the Bees Algorithm.">
+  <meta name="theme-color" content="#14101f">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="PlayStats">
+  <meta property="og:title" content="Hive Mind · PlayStats Arcade">
+  <meta property="og:description" content="Find the hidden nectar before a rival hive that runs the Bees Algorithm.">
+  <meta property="og:url" content="https://playstats-games-one.vercel.app/hive-mind/">
+  <meta property="og:image" content="https://playstats-games-one.vercel.app/assets/og/hive-mind.png">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="720">
+  <meta property="og:image:alt" content="Bees of two hives fly over a meadow">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" type="image/png" href="../favicon.png">
   <link rel="apple-touch-icon" href="../apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -33,13 +45,13 @@
           <span>Rival <strong id="rival">0</strong></span>
         </div>
         <div class="stage stage-card">
-          <canvas id="game" aria-label="Hive Mind game: tap the meadow to send bees"></canvas>
+          <canvas id="game" role="img" aria-label="Hive Mind game: tap the meadow to send bees"></canvas>
           <div class="overlay" id="overlay">
             <div class="overlay-card">
               <h2 id="overlay-title">Hive Mind</h2>
               <p id="overlay-text">Tap 5 spots a day. Find the hidden nectar before the rival hive does.</p>
               <p class="big" id="overlay-score" hidden></p>
-              <p class="result" id="overlay-result"></p>
+              <p class="result" id="overlay-result" role="status"></p>
               <button class="btn" id="play" type="button">Play</button>
             </div>
           </div>

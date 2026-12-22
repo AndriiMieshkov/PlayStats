@@ -37,7 +37,9 @@ export default function AdminApp() {
           )}
         </nav>
       </header>
-      {session ? <AdminPanel session={session} onExpired={() => setSession(null)} /> : <LoginForm onLogin={setSession} />}
+      <main>
+        {session ? <AdminPanel session={session} onExpired={() => setSession(null)} /> : <LoginForm onLogin={setSession} />}
+      </main>
     </div>
   )
 }
@@ -141,7 +143,7 @@ function AdminPanel({ session, onExpired }: { session: Session; onExpired: () =>
   ]
 
   return (
-    <main className="content">
+    <div className="content">
       {error && <p className="banner banner-error" role="alert">{error}</p>}
       {notice && <p className="banner banner-ok" role="status">{notice}</p>}
 
@@ -199,6 +201,6 @@ function AdminPanel({ session, onExpired }: { session: Session; onExpired: () =>
           })}
         />
       </section>
-    </main>
+    </div>
   )
 }

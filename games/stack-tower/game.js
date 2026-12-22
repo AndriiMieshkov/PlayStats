@@ -2,7 +2,7 @@
 // width and every 3rd perfect in a row grows it back. Score = boxes placed. Rules live in logic.js.
 import { loadAtlas } from '../shared/assets.js';
 import { createGamePage } from '../shared/game-page.js';
-import { setupPixelCanvas, spot } from '../shared/pixel.js';
+import { clamp01, setupPixelCanvas, spot } from '../shared/pixel.js';
 import { BOX_H, createBoxes } from './boxes.js';
 import { SOUNDS, dropBlock, dropSound, speedFor } from './logic.js';
 
@@ -194,21 +194,15 @@ function cameraTarget(now) {
 
 // ---------- draw ----------
 
-const clamp01 = (t) => Math.max(0, Math.min(1, t));
-
-function tile(atlas, frame, width, y) {
-  for (let x = 0; x < W; x += width) atlas.draw(ctx, frame, x, Math.round(y));
-}
-
 function drawBackground() {
   // Dusk over the garden, then night, then the stars
   const night = clamp01((camera - 60) / 300);
   const high = clamp01((camera - 500) / 400);
-  tile(sprites, 'stack-sky/dusk-0', 16, 0);
+  sprites.tile(ctx, 'stack-sky/dusk-0', 0);
   for (const [frame, alpha] of [['night', night], ['stars', high]]) {
     if (alpha === 0) continue;
     ctx.globalAlpha = alpha;
-    tile(sprites, `stack-sky/${frame}-0`, 16, 0);
+    sprites.tile(ctx, `stack-sky/${frame}-0`, 0);
   }
   ctx.globalAlpha = 0.25 + night * 0.75;
   ctx.fillStyle = '#fff6e0';
@@ -232,7 +226,7 @@ function drawBackground() {
   garden.draw(ctx, 'garden-layers/hills-0', -40, Math.round(GROUND_Y - 84 + camera * 0.5));
   garden.draw(ctx, 'garden-layers/trees-0', -70, Math.round(GROUND_Y - 72 + camera * 0.7));
   garden.draw(ctx, 'garden-layers/bed-0', -20, Math.round(GROUND_Y - 60 + camera));
-  tile(runner, 'runner-ground/path-0', 64, GROUND_Y + camera);
+  runner.tile(ctx, 'runner-ground/path-0', Math.round(GROUND_Y + camera));
   sprites.draw(ctx, 'stack-stand/bench-0', (W - 88) / 2, Math.round(GROUND_Y - 11 + camera));
 }
 

@@ -49,7 +49,8 @@ shared/playstats-sdk.js   auth, play sessions (events + score submission), leade
 shared/ui.js              login box, live leaderboard panel, "waking the server" banner
 shared/pixel.js           low-res canvas + offscreen canvas helpers
 shared/game-page.js       page plumbing every game shares: account, leaderboard, sound toggle, session, result overlay
-shared/assets.js          sprite-sheet loader (Aseprite exports)
+shared/rng.js             seeded random generator (courses, meadows, tests)
+shared/assets.js          sprite-sheet loader (Aseprite exports): draw() and tile()
 shared/sound.js           synthesised 8-bit interaction sounds + shared mute setting
 assets/, art/             sprite sheets and their Aseprite sources (see Art below)
 shared/style.css          shared theme: Press Start 2P for titles and scores, Atkinson Hyperlegible for reading
@@ -69,6 +70,7 @@ shared/style.css          shared theme: Press Start 2P for titles and scores, At
    ```
 
 3. Add it to `GAMES` in `hub/hub.js` and give it a card scene in `hub/previews.js`.
+4. Add a 1280×720 link-preview picture as `assets/og/<slug>.png` and point the page's `og:` tags at it (`shared/pages.test.js` checks this).
 
 Keep the scoring within the game's server-side limits (max score, minimum session length, max points per second), or honest scores will be rejected. If the server can compute a game's score itself (like Queen Bees), implement `ScoreVerifier` in the backend: the submitted score must then match it exactly.
 

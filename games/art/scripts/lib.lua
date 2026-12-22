@@ -218,4 +218,20 @@ function lib.shadeAt(image, rows, materials, x, y)
   lib.shade(image, rows, materials, image.width, image.height, { x = x, y = y })
 end
 
+-- Ordered dithering: a threshold 0..1 for each pixel, from a 4x4 Bayer matrix. Draw the second colour where the mix
+-- is above it.
+local BAYER = { { 0, 8, 2, 10 }, { 12, 4, 14, 6 }, { 3, 11, 1, 9 }, { 15, 7, 13, 5 } }
+function lib.dither(x, y) return (BAYER[y % 4 + 1][x % 4 + 1] + 0.5) / 16 end
+
+-- Fills the image with a vertical dithered gradient; stops = { { y, palette key }, ... } from top to bottom.
+function lib.drawSky(image, stops)
+  for i = 1, #stops - 1 do
+    local from, to = stops[i], stops[i + 1]
+    for y = from[1], to[1] - 1 do
+      local t = (y - from[1]) / (to[1] - from[1])
+      for x = 0, image.width - 1 do image:drawPixel(x, y, lib.color(lib.dither(x, y) < t and to[2] or from[2])) end
+    end
+  end
+end
+
 return lib

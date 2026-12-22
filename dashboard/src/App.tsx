@@ -1,9 +1,11 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { API_URL, getGames, wakeServer, type Game } from './api'
-import { GameView } from './GameView'
 import { ARCADE_URL, REPO_URL } from './links'
-import { Overview } from './Overview'
 import { ThemeContext, useThemeState, type ThemeChoice } from './theme'
+
+// The charts are most of the code: load them after the page itself is on screen
+const GameView = lazy(() => import('./GameView').then((m) => ({ default: m.GameView })))
+const Overview = lazy(() => import('./Overview').then((m) => ({ default: m.Overview })))
 
 const RANGES = [7, 30, 90, 365] as const
 type Range = (typeof RANGES)[number]
@@ -119,12 +121,15 @@ export default function App() {
         </div>
 
         {error && <p className="banner banner-error" role="alert">{error}</p>}
-        {games.length > 0 &&
-          (game ? (
-            <GameView key={game.slug} game={game} days={view.days} />
-          ) : (
-            <Overview games={games} days={view.days} hrefFor={(slug) => viewUrl({ ...view, game: slug })} onOpen={(slug) => open({ game: slug })} />
-          ))}
+        {games.length > 0 && (
+          <Suspense fallback={<p className="empty" role="status">Loading the numbers…</p>}>
+            {game ? (
+              <GameView key={game.slug} game={game} days={view.days} />
+            ) : (
+              <Overview games={games} days={view.days} hrefFor={(slug) => viewUrl({ ...view, game: slug })} onOpen={(slug) => open({ game: slug })} />
+            )}
+          </Suspense>
+        )}
 
         <footer className="footer">
           <p>Data from the PlayStats API · <a href={`${API_URL}/swagger-ui.html`}>API docs</a></p>

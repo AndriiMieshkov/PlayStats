@@ -9,25 +9,12 @@ local function random(n) -- 0 .. n-1, deterministic so regenerating gives the sa
   return math.floor(seed / 65536) % n
 end
 
-local BAYER = { { 0, 8, 2, 10 }, { 12, 4, 14, 6 }, { 3, 11, 1, 9 }, { 15, 7, 13, 5 } }
-local function dither(x, y) return (BAYER[y % 4 + 1][x % 4 + 1] + 0.5) / 16 end
 
 -- ---------------------------------------------------------------------------------------------------------------
 -- Sky (16x180): dusk tones from night to sunset, blended with ordered dithering.
 local SKY = { { 0, "1" }, { 40, "2" }, { 78, "3" }, { 104, "4" }, { 124, "5" }, { 140, "6" }, { 154, "7" }, { 168, "8" }, { 181, "8" } }
 local sky = lib.newSprite(16, 180, 1)
-local skyImage = lib.image(sky, 1)
-for y = 0, 179 do
-  for i = 1, #SKY - 1 do
-    local from, to = SKY[i], SKY[i + 1]
-    if y >= from[1] and y < to[1] then
-      local t = (y - from[1]) / (to[1] - from[1])
-      for x = 0, 15 do
-        skyImage:drawPixel(x, y, lib.color(dither(x, y) < t and to[2] or from[2]))
-      end
-    end
-  end
-end
+lib.drawSky(lib.image(sky, 1), SKY)
 lib.tag(sky, "sky", 1)
 sky:saveAs(out .. "/garden-sky.aseprite")
 
@@ -48,7 +35,7 @@ for x = 0, W - 1 do
   local top = hillTop(x)
   for y = top, H - 1 do
     local t = (y - top) / 34
-    put(hills, x, y, y == top and "5" or (dither(x, y) < t and "d" or "a"))
+    put(hills, x, y, y == top and "5" or (lib.dither(x, y) < t and "d" or "a"))
   end
 end
 for _ = 1, 26 do
@@ -66,7 +53,7 @@ local function disc(image, cx, cy, r, light, mid, dark)
   for y = -r, r do
     for x = -r, r do
       if x * x + y * y <= r * r + r * 0.6 then
-        local lit = (-x - y * 1.2) / r + (dither(cx + x, cy + y) - 0.5) * 0.7
+        local lit = (-x - y * 1.2) / r + (lib.dither(cx + x, cy + y) - 0.5) * 0.7
         put(image, cx + x, cy + y, lit > 0.95 and light or (lit > -0.35 and mid or dark))
       end
     end
@@ -91,7 +78,7 @@ for x = 0, W - 1, 7 do disc(bed, x + random(4), 46 + random(5), 7 + random(3), "
 for x = 0, W - 1 do
   for y = 50, H - 1 do
     local t = (y - 54) / 14
-    put(bed, x, y, dither(x, y) < t and "x" or "l")
+    put(bed, x, y, lib.dither(x, y) < t and "x" or "l")
   end
 end
 for _ = 1, 150 do -- grass blades
@@ -122,7 +109,7 @@ local moon = lib.image(props, 1)
 for y = -12, 12 do
   for x = -12, 12 do
     if x * x + y * y <= 150 then
-      local shade = (x + y) / 17 + (dither(x + 24, y + 24) - 0.5) * 0.5
+      local shade = (x + y) / 17 + (lib.dither(x + 24, y + 24) - 0.5) * 0.5
       moon:drawPixel(24 + x, 24 + y, lib.color(shade > 0.62 and "E" or (shade > 0.1 and "e" or "w")))
     end
   end
@@ -149,7 +136,7 @@ for n, puffs in ipairs(CLOUDS) do
       for x = -puff[3], puff[3] do
         local py = puff[2] + y
         if x * x + y * y <= puff[3] * puff[3] and py <= 30 then
-          image:drawPixel(puff[1] + x, py, lib.color(py > 28 and "6" or (dither(puff[1] + x, py) < (py - 18) / 12 and "5" or "4")))
+          image:drawPixel(puff[1] + x, py, lib.color(py > 28 and "6" or (lib.dither(puff[1] + x, py) < (py - 18) / 12 and "5" or "4")))
         end
       end
     end

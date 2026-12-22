@@ -9,7 +9,6 @@ import {
 
 const W = VIEW_W;
 const FREEZE_MS = 700; // how long the crash stays visible before the result
-const LAYER_W = 256;
 const LAYERS = [
   { frame: 'garden-layers/hills-0', up: 78, speed: 0.08 },
   { frame: 'garden-layers/trees-0', up: 70, speed: 0.2 },
@@ -174,19 +173,15 @@ function puff(count, x, y, color) {
 
 // ---------- drawing ----------
 
-function tile(atlas, frame, width, offset, y) {
-  for (let x = -Math.floor(offset % width); x < W; x += width) atlas.draw(ctx, frame, x, y);
-}
-
 const frameOf = (count, perSecond) => Math.floor(clock * perSecond) % count;
 
 function drawScenery() {
   const sky = skyAt(metres(run));
   const skyY = H - 190;
-  tile(sprites, `runner-sky/${sky.from}-0`, 16, 0, skyY);
+  sprites.tile(ctx, `runner-sky/${sky.from}-0`, skyY);
   if (sky.mix > 0) {
     ctx.globalAlpha = sky.mix;
-    tile(sprites, `runner-sky/${sky.to}-0`, 16, 0, skyY);
+    sprites.tile(ctx, `runner-sky/${sky.to}-0`, skyY);
     ctx.globalAlpha = 1;
   }
 
@@ -205,7 +200,7 @@ function drawScenery() {
   garden.draw(ctx, 'garden-props/cloud1-0', drift(150, 0.03), H - 134);
   garden.draw(ctx, 'garden-props/cloud2-0', drift(40, 0.02), H - 144);
 
-  for (const layer of LAYERS) tile(garden, layer.frame, LAYER_W, run.distance * layer.speed, groundY - layer.up);
+  for (const layer of LAYERS) garden.tile(ctx, layer.frame, groundY - layer.up, run.distance * layer.speed);
 
   // Dim the flowers and trees so the path, and everything to dodge or collect, stands out
   const a = LIGHT[sky.from];
@@ -216,7 +211,7 @@ function drawScenery() {
   shade.addColorStop(1, `rgba(${red}, ${green}, ${blue}, ${alpha})`);
   ctx.fillStyle = shade;
   ctx.fillRect(0, 0, W, groundY);
-  tile(sprites, 'runner-ground/path-0', 64, run.distance, groundY);
+  sprites.tile(ctx, 'runner-ground/path-0', groundY, run.distance);
 }
 
 const DRAW = {

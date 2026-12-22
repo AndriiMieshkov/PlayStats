@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+import { createRng } from '../shared/rng.js';
 import {
   BEES_ALGORITHM, BEES_PER_DAY, DAYS, FIELD, FIRST_PATCHES, FIRST_SHARE, LATE_PATCHES, TOTAL_NECTAR, blooming,
-  createBeesAlgorithm, createMeadow, createRng, harvest, nectarAt, randomPoint, remainingNectar, scoreFor, setDay,
+  createBeesAlgorithm, createMeadow, harvest, nectarAt, randomPoint, remainingNectar, scoreFor, setDay,
   simulateHive,
 } from './logic.js';
 

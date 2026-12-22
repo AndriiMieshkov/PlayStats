@@ -4,6 +4,18 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Dodge Runner · PlayStats</title>
+  <meta name="description" content="An endless pixel runner from dusk to dawn. Jump the brambles, slide under the spiders, beat the live leaderboard.">
+  <meta name="theme-color" content="#14101f">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="PlayStats">
+  <meta property="og:title" content="Dodge Runner · PlayStats Arcade">
+  <meta property="og:description" content="An endless pixel runner from dusk to dawn. Jump the brambles, slide under the spiders, beat the live leaderboard.">
+  <meta property="og:url" content="https://playstats-games-one.vercel.app/dodge-runner/">
+  <meta property="og:image" content="https://playstats-games-one.vercel.app/assets/og/dodge-runner.png">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="720">
+  <meta property="og:image:alt" content="A beetle runs through a pixel garden at dusk">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" type="image/png" href="../favicon.png">
   <link rel="apple-touch-icon" href="../apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -33,13 +45,13 @@
           <span>Score <strong id="score">0</strong></span>
         </div>
         <div class="stage stage-wide">
-          <canvas id="game" class="drag-input" aria-label="Dodge Runner game"></canvas>
+          <canvas id="game" role="img" class="drag-input" aria-label="Dodge Runner game"></canvas>
           <div class="overlay" id="overlay">
             <div class="overlay-card">
               <h2 id="overlay-title">Dodge Runner</h2>
               <p id="overlay-text">Jump over what grows. Slide under what hangs or flies.</p>
               <p class="big" id="overlay-score" hidden></p>
-              <p class="result" id="overlay-result"></p>
+              <p class="result" id="overlay-result" role="status"></p>
               <button class="btn" id="play" type="button">Play</button>
             </div>
           </div>
