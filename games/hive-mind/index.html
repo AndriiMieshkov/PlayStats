@@ -35,11 +35,13 @@
         <div class="stage stage-card">
           <canvas id="game" aria-label="Hive Mind game: tap the meadow to send bees"></canvas>
           <div class="overlay" id="overlay">
-            <h2 id="overlay-title">Hive Mind</h2>
-            <p id="overlay-text">Each day, tap 5 spots. Your bees and the rival's fly together. The flowers are hidden: bees only report the nectar they find.</p>
-            <p class="big" id="overlay-score" hidden></p>
-            <p class="result" id="overlay-result"></p>
-            <button class="btn" id="play" type="button">Play</button>
+            <div class="overlay-card">
+              <h2 id="overlay-title">Hive Mind</h2>
+              <p id="overlay-text">Tap 5 spots a day. Find the hidden nectar before the rival hive does.</p>
+              <p class="big" id="overlay-score" hidden></p>
+              <p class="result" id="overlay-result"></p>
+              <button class="btn" id="play" type="button">Play</button>
+            </div>
           </div>
         </div>
         <p class="status-line" id="status" aria-live="polite"></p>

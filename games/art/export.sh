@@ -17,6 +17,7 @@ export_sheet() { # name sources...
 export_sheet memory-flip memory-icons.aseprite memory-cards.aseprite sparkle.aseprite
 export_sheet hive-mind hive-bees.aseprite hive-hives.aseprite hive-flowers.aseprite hive-grass.aseprite
 export_sheet queen-bees queen-bees.aseprite
+export_sheet stack-tower stack-boxes.aseprite stack-stand.aseprite stack-sky.aseprite
 export_sheet garden garden-sky.aseprite garden-layers.aseprite garden-props.aseprite garden-bee.aseprite
 export_sheet dodge-runner runner-beetle.aseprite runner-things.aseprite runner-flyers.aseprite runner-pollen.aseprite runner-sky.aseprite runner-ground.aseprite
 

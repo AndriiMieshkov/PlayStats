@@ -21,7 +21,7 @@
 | 16 | Hive Mind redesign: hidden flowers and report markers, both hives fly at once and watch each other, patches bloom during the week; balance tests with simulated players | ✅ |
 | 17 | Design upgrade: shared logo and type, arcade home page with an animated pixel garden and live game previews | ✅ |
 | 18 | Dodge Runner: seeded endless course with an autopilot that proves it can be survived, parallax garden from dusk to dawn | ✅ |
-| 19 | Older games: start and result screens, Stack Tower art | |
+| 19 | Older games: a demo game behind every start card, count-up result cards, smoother motion; Stack Tower redrawn (a bee stacks hive boxes from the garden to the stars) | ✅ |
 | 20 | Dashboard redesign: opens on real data, all-games overview, matches the arcade | |
 | 21 | Finish: accessibility, speed, link previews, screenshots | |
 

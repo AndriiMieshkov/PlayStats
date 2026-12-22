@@ -6,10 +6,10 @@ import { mountGarden } from './garden.js';
 import { mountPreview } from './previews.js';
 
 const GAMES = [
-  { slug: 'dodge-runner', name: 'Dodge Runner', kind: 'Reflex', text: 'Carry the evening post through the garden. Jump the brambles, slide under the spiders and gather pollen until dawn.' },
+  { slug: 'dodge-runner', name: 'Dodge Runner', kind: 'Reflex', text: 'Run through the garden from dusk to dawn. Jump the brambles, slide under the spiders and gather pollen on the way.' },
   { slug: 'queen-bees', name: 'Queen Bees', kind: 'Logic', text: 'Seat one queen in every row, column and flower bed. No two may touch.' },
   { slug: 'hive-mind', name: 'Hive Mind', kind: 'Strategy', text: 'Find the hidden nectar before a rival hive that learns as it flies.' },
-  { slug: 'stack-tower', name: 'Stack Tower', kind: 'Timing', text: 'Drop each block dead centre. Miss a little and the tower gets thinner.' },
+  { slug: 'stack-tower', name: 'Stack Tower', kind: 'Timing', text: 'A bee brings the boxes, you drop them. Miss a little and the tower gets thinner.' },
   { slug: 'memory-flip', name: 'Memory Flip', kind: 'Memory', text: 'Eight pairs, face down. Clear them fast and with few misses.' },
 ];
 

@@ -34,13 +34,20 @@
         <div class="stage stage-tall">
           <canvas id="game" aria-label="Stack Tower game"></canvas>
           <div class="overlay" id="overlay">
-            <h2 id="overlay-title">Stack Tower</h2>
-            <p id="overlay-text">Tap, click or press Space to drop the block. Line it up perfectly to keep it wide.</p>
-            <p class="big" id="overlay-score" hidden></p>
-            <p class="result" id="overlay-result"></p>
-            <button class="btn" id="play" type="button">Play</button>
+            <div class="overlay-card">
+              <h2 id="overlay-title">Stack Tower</h2>
+              <p id="overlay-text">Tap or press Space to drop the box. Line it up to keep it whole.</p>
+              <p class="big" id="overlay-score" hidden></p>
+              <p class="result" id="overlay-result"></p>
+              <button class="btn" id="play" type="button">Play</button>
+            </div>
           </div>
         </div>
+        <section class="panel explain">
+          <h2>How to play</h2>
+          <p>A bee carries each hive box across the garden. Tap, click or press <strong>Space</strong> to drop it. Whatever hangs over the edge is sawn off.</p>
+          <p>A <strong>perfect</strong> drop keeps the whole box, and every third perfect in a row makes the tower wider again. The bee gets faster as you climb.</p>
+        </section>
       </main>
       <aside>
         <section class="panel" id="account"></section>

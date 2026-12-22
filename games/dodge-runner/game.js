@@ -1,4 +1,4 @@
-// Dodge Runner: a beetle courier runs through the garden from dusk to dawn. Rules and the course live in
+// Dodge Runner: a beetle runs through the garden from dusk to dawn. Rules and the course live in
 // logic.js and advance in fixed steps, so the game plays the same on every screen; this file draws it.
 import { loadAtlas } from '../shared/assets.js';
 import { createGamePage } from '../shared/game-page.js';
@@ -20,9 +20,8 @@ const STARS = Array.from({ length: 40 }, (_, i) => ({ x: Math.floor(spot(i, 1) *
 
 const canvas = document.getElementById('game');
 const phone = matchMedia('(max-width: 600px)'); // phones get a taller picture, with the same view of the course
-const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const page = createGamePage('dodge-runner', { sounds: SOUNDS });
-const { el, sfx } = page;
+const { el, sfx, reducedMotion } = page;
 
 let ctx;
 let H;
@@ -125,7 +124,7 @@ function pause() {
   state = 'paused';
   releaseAll();
   el('overlay-title').textContent = 'Paused';
-  el('overlay-text').textContent = 'Take your time, the post can wait.';
+  el('overlay-text').textContent = 'The garden waits for you.';
   el('overlay-score').hidden = true;
   el('overlay-result').textContent = '';
   el('play').textContent = 'Continue';
@@ -141,7 +140,7 @@ function crash() {
   const grains = `${run.pollen} ${run.pollen === 1 ? 'grain' : 'grains'} of pollen`;
   page.finish({
     score: score(run),
-    title: 'Post delayed!',
+    title: 'Bumped!',
     text: `${metres(run)} m and ${grains}.`,
     delayMs: FREEZE_MS,
   });

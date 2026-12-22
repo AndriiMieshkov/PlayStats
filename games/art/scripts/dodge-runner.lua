@@ -1,10 +1,10 @@
--- Dodge Runner art: the beetle courier, obstacles, pollen, three skies and the garden path. The hills, trees and
+-- Dodge Runner art: the beetle, obstacles, pollen, three skies and the garden path. The hills, trees and
 -- flower bed behind them come from garden.lua. Writes runner-*.aseprite into games/art/. Run via ../generate.sh.
 local lib = dofile(app.params.lib)
 local out = app.params.out
 
 -- ---------------------------------------------------------------------------------------------------------------
--- Beetle (28x24), facing right: cyan shell, blue head, red scarf, a satchel with a letter on its back.
+-- Beetle (28x24), facing right: cyan shell, blue head, red scarf.
 local BODY = {
   ".....#######........",
   "...###########......",
@@ -24,7 +24,6 @@ local SLIDE = {
   ".eeeeeeeeeeeeeee%%%.",
 }
 local MATERIALS = { ["#"] = "cyan", ["%"] = "blue" }
-local SATCHEL = { "ewwwe", "nWqWn", "nnnnN", "NNNNm" }
 local SCARF = { "RR", "RR", "Rq", "Rq", "qq" }
 local ANTENNA = { "...kk", "..k..", ".k..." }
 local RUN_LEGS = {
@@ -40,7 +39,6 @@ local function drawBeetle(n, y, legs, tail)
   local image = lib.image(beetle, n)
   if legs then lib.drawRows(image, legs, 5, y + 10) end
   lib.shadeAt(image, BODY, MATERIALS, 4, y)
-  lib.drawRows(image, SATCHEL, 9, y + 2)
   lib.drawRows(image, SCARF, 17, y + 3)
   lib.drawRows(image, tail, 14, y + 1)
   lib.drawRows(image, ANTENNA, 21, y - 1)
@@ -54,7 +52,7 @@ end
 lib.tag(beetle, "run", 1, 4)
 
 -- In the air it flies like a ladybird: both shell halves (elytra) swing up and forward from the neck, thin wings
--- unfold from under them and beat, and the soft striped body shows. The satchel hangs below.
+-- unfold from under them and beat, and the soft striped body shows.
 local SHELL_HALF = {
   "..####........",
   ".#######......",
@@ -96,8 +94,6 @@ for n = 5, 6 do
   local image = lib.image(beetle, n)
   local wing = WINGS[n - 4]
   lib.shadeAt(image, SHELL_HALF, { ["#"] = "teal" }, 9, 1) -- the far half
-  lib.drawRows(image, { "..k......k..", ".kk.....kk.." }, 7, 19)
-  lib.drawRows(image, SATCHEL, 10, 19)
   lib.shadeAt(image, FLYING_BODY, { ["#"] = "blue", ["%"] = "blue" }, 4, 12)
   lib.drawRows(image, { "RR", "RR", "Rq", "qq" }, 17, 13)
   lib.drawRows(image, ANTENNA, 21, 10)
@@ -110,7 +106,6 @@ lib.tag(beetle, "jump", 5, 6)
 for n = 7, 8 do
   local image = lib.image(beetle, n)
   lib.shadeAt(image, SLIDE, MATERIALS, 4, 18)
-  lib.drawRows(image, { "ewwwe", "nWqWn", "NNNNm" }, 9, 18)
   lib.drawRows(image, { "RR", "RR", "Rq" }, 18, 19)
   lib.drawRows(image, n == 7 and { "RR.", ".RR" } or { "...", "RRR" }, 15, 17)
   lib.drawRows(image, { ".kkkk", "k...." }, 21, 17)

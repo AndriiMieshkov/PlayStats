@@ -2,7 +2,8 @@
 // computes the score; this page draws the board and handles taps. Rules for highlighting live in logic.js.
 import { loadAtlas } from '../shared/assets.js';
 import { createGamePage } from '../shared/game-page.js';
-import { setupPixelCanvas, toCanvasPoint } from '../shared/pixel.js';
+import { setupPixelCanvas, spot, toCanvasPoint } from '../shared/pixel.js';
+import { DEMO_QUEENS, DEMO_REGIONS } from './demo-board.js';
 import {
   MARK, QUEEN, SOUNDS, clashes, createCells, dragMode, nextState, paint, pointsFor, solution,
 } from './logic.js';
@@ -12,6 +13,10 @@ const W = 144;
 const H = 144;
 const BOARDS = 3;
 const NEXT_BOARD_DELAY_MS = 900; // time to enjoy a solved board before the next one
+const LAND_MS = 130;              // a queen drops onto her cell
+const GROW_MS = 45;               // a new board grows diagonal by diagonal
+const DEMO_STEP_MS = 700;
+const DEMO_LOOP = 11;             // steps before the demo board starts over
 const QUEEN_W = 15;
 const QUEEN_H = 12;
 
@@ -33,13 +38,13 @@ const CURSOR = '#ffffff';
 const canvas = document.getElementById('game');
 const ctx = setupPixelCanvas(canvas, W, H);
 const page = createGamePage(GAME, { sounds: SOUNDS });
-const { el, sfx } = page;
+const { el, sfx, reducedMotion } = page;
 
 let atlas;
 
 // ---------- game state ----------
 
-let state = 'ready'; // 'ready' | 'loading' | 'playing' | 'checking' | 'solved' | 'over'
+let state = 'demo';  // 'demo' | 'loading' | 'playing' | 'checking' | 'solved' | 'over'
 let session;
 let board;           // 1…3
 let regions;         // flower bed of every cell, as rows (from the server)
@@ -50,6 +55,8 @@ let total;           // points of the solved boards, as confirmed by the server
 let times;           // server-measured seconds per solved board
 let cursor = null;   // keyboard cursor cell, shown once the keyboard is used
 let solvedAt = 0;
+let landedAt = [];   // per cell: when its queen was placed
+let demoStart = 0;
 
 function layout() {
   const cell = Math.floor((W - 8) / size);
@@ -100,6 +107,7 @@ async function loadBoard(n) {
     regions = issued.regions;
     size = issued.size;
     cells = createCells(size);
+    landedAt = [];
     cursor = cursor === null ? null : 0;
     boardShownAt = performance.now();
     state = 'playing';
@@ -111,9 +119,9 @@ async function loadBoard(n) {
 
 /** Ends the run without a score (server unreachable or refused the board). */
 function showProblem(text) {
-  state = 'over';
   session.quit();
   setStatus('');
+  startDemo();
   el('overlay-title').textContent = 'Board not available';
   el('overlay-text').textContent = text;
   el('overlay-score').hidden = true;
@@ -122,9 +130,38 @@ function showProblem(text) {
   el('overlay').hidden = false;
 }
 
+/** Behind the start card a small board solves itself, one queen and her marks at a time. */
+function startDemo() {
+  state = 'demo';
+  regions = DEMO_REGIONS;
+  size = regions.length;
+  cells = createCells(size);
+  landedAt = [];
+  cursor = null;
+  demoStart = performance.now();
+  boardShownAt = demoStart;
+}
+
+function playDemo(now) {
+  const step = reducedMotion.matches ? size : Math.floor((now - demoStart) / DEMO_STEP_MS);
+  if (step >= DEMO_LOOP) {
+    startDemo();
+    return;
+  }
+  for (let row = 0; row < Math.min(step, size); row++) {
+    const queen = row * size + DEMO_QUEENS[row];
+    if (cells[queen] === QUEEN) continue;
+    for (let col = 0; col < size; col++) cells[row * size + col] = MARK;
+    cells[queen] = QUEEN;
+    landedAt[queen] = now;
+    solvedAt = now + LAND_MS; // the hop starts when the last queen has landed
+  }
+}
+
 function toggle(i) {
   if (state !== 'playing' || i < 0) return;
   cells[i] = nextState(cells[i]);
+  landedAt[i] = performance.now();
   if (cells[i] === MARK) sfx.play('mark');
   if (cells[i] === QUEEN) sfx.play(clashes(regions, cells).has(i) ? 'clash' : 'queen');
   checkSolved();
@@ -239,6 +276,14 @@ function drawMessage(text) {
 function drawBoard(now) {
   const { cell, left, top } = layout();
   const bed = (row, col) => regions[row][col];
+  const growing = reducedMotion.matches ? Infinity : (now - boardShownAt) / GROW_MS;
+  if (growing < size * 2) { // only the diagonals that have grown so far
+    ctx.beginPath();
+    for (let row = 0; row < size; row++) {
+      for (let col = 0; col < size; col++) if (row + col < growing) ctx.rect(left + col * cell, top + row * cell, cell, cell);
+    }
+    ctx.clip();
+  }
 
   for (let row = 0; row < size; row++) {
     for (let col = 0; col < size; col++) {
@@ -276,13 +321,16 @@ function drawBoard(now) {
   ctx.strokeRect(left - 1, top - 1, cell * size + 2, cell * size + 2);
 
   const clashing = clashes(regions, cells);
-  // A short hop of every queen when the board is solved
-  const hop = state === 'solved' || state === 'over' ? Math.round(Math.sin(Math.min(1, (now - solvedAt) / 400) * Math.PI) * 3) : 0;
+  const solved = state === 'solved' || state === 'over' || (state === 'demo' && solution(regions, cells));
   cells.forEach((value, i) => {
     const x = left + (i % size) * cell;
     const y = top + Math.floor(i / size) * cell;
     if (value === MARK) drawMark(x + Math.floor(cell / 2), y + Math.floor(cell / 2));
     if (value === QUEEN) {
+      const sinceLanding = reducedMotion.matches ? 1 : Math.min(1, (now - (landedAt[i] ?? 0)) / LAND_MS);
+      // When the board is solved the queens hop one after another
+      const turn = solved ? Math.min(1, Math.max(0, (now - solvedAt - Math.floor(i / size) * 60) / 300)) : 0;
+      const hop = Math.round((1 - sinceLanding) * 6 + Math.sin(turn * Math.PI) * 4);
       const frame = clashing.has(i) ? 'queen-bees/clash-0' : 'queen-bees/queen-0';
       atlas.draw(ctx, frame, x + Math.floor((cell - QUEEN_W) / 2), y + Math.floor((cell - QUEEN_H) / 2) - hop);
     }
@@ -305,9 +353,16 @@ function drawMark(cx, cy) {
 }
 
 function loop(now) {
-  ctx.fillStyle = '#1f3a2e';
+  ctx.fillStyle = '#16232f';
   ctx.fillRect(0, 0, W, H);
-  if (regions) drawBoard(now);
+  ctx.fillStyle = '#2f6153';
+  for (let i = 0; i < 36; i++) ctx.fillRect(Math.floor(spot(i, 7) * W), Math.floor(spot(i, 8) * H), 1, 1);
+  if (state === 'demo') playDemo(now);
+  if (regions) {
+    ctx.save();
+    drawBoard(now);
+    ctx.restore();
+  }
   else if (state === 'loading') drawMessage('Growing…');
   if (state === 'playing') updateHud();
   requestAnimationFrame(loop);
@@ -316,6 +371,7 @@ function loop(now) {
 loadAtlas(GAME)
   .then((loaded) => {
     atlas = loaded;
+    startDemo();
     requestAnimationFrame(loop);
   })
   .catch(() => page.showError('Could not load the game art. Please reload the page.'));

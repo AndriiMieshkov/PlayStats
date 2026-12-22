@@ -1,6 +1,9 @@
 // Game card art: each preview is a tiny looping scene drawn with the game's own sprites and colours.
 import { loadAtlas } from '../shared/assets.js';
 import { setupPixelCanvas, spot } from '../shared/pixel.js';
+import { drawCloth } from '../memory-flip/cloth.js';
+import { DEMO_QUEENS, DEMO_REGIONS } from '../queen-bees/demo-board.js';
+import { BOX_H, createBoxes } from '../stack-tower/boxes.js';
 import { animate } from './animate.js';
 
 const W = 160;
@@ -15,42 +18,35 @@ function dots(ctx, count, color) {
   for (let i = 0; i < count; i++) ctx.fillRect(Math.floor(spot(i, 7) * W), Math.floor(spot(i, 8) * H), 1, 1);
 }
 
-function block(ctx, x, y, w, hue) {
-  ctx.fillStyle = `hsl(${hue} 70% 32%)`;
-  ctx.fillRect(x, y, w, 9);
-  ctx.fillStyle = `hsl(${hue} 70% 56%)`;
-  ctx.fillRect(x, y, w - 1, 7);
-  ctx.fillStyle = `hsl(${hue} 80% 74%)`;
-  ctx.fillRect(x, y, w - 1, 1);
-}
-
-/** Blocks slide in and drop onto the tower; every fourth one overhangs and is trimmed. */
-function stackTower(ctx) {
+/** A bee brings hive boxes to a growing tower; every few boxes one is trimmed. */
+function stackTower(ctx, garden, runner, sprites) {
+  const drawBox = createBoxes(sprites);
+  const widths = [64, 64, 64, 56, 56, 56, 48];
   const LOOP = 6;
-  const widths = [60, 60, 54, 54, 54, 46];
   return (t) => {
-    ctx.fillStyle = '#1b1433';
-    ctx.fillRect(0, 0, W, H);
-    dots(ctx, 26, '#6a5a94');
-    const step = Math.floor(t / 1.2) % LOOP;
-    const part = (t / 1.2) % 1;
-    const placed = 3 + step;
-    const camera = Math.max(0, placed - 5 + ease(clamp01(part * 3))) * 9;
-    const top = (i) => Math.round(H - 14 - i * 9 + camera);
-    ctx.fillStyle = '#2f6153';
-    ctx.fillRect(0, top(0) + 9, W, 2);
-    ctx.fillStyle = '#16232f';
-    ctx.fillRect(0, top(0) + 11, W, H);
-    for (let i = 0; i < placed; i++) {
-      const w = widths[Math.min(i, 5)];
-      block(ctx, 50 + (60 - w), top(i), w, 200 + i * 18);
-    }
-    const w = widths[Math.min(placed, 5)];
-    const from = step % 2 ? W : -w;
-    const home = 50 + (60 - w);
-    const slide = clamp01(part / 0.75);
-    const drop = ease(clamp01((part - 0.75) / 0.2));
-    block(ctx, Math.round(from + (home - from) * slide), top(placed) - 14 + Math.round(14 * drop), w, 200 + placed * 18);
+    const step = Math.floor(t / 1.3) % LOOP;
+    const part = (t / 1.3) % 1;
+    const placed = 2 + step;
+    const camera = Math.round(Math.max(0, placed - 3 + ease(clamp01(part * 3))) * BOX_H);
+    const ground = H - 10 + camera;
+    for (let x = 0; x < W; x += 16) sprites.draw(ctx, 'stack-sky/dusk-0', x, -120 + Math.round(camera * 0.3));
+    garden.draw(ctx, 'garden-layers/hills-0', -40, ground - 80 - Math.round(camera * 0.5));
+    garden.draw(ctx, 'garden-layers/trees-0', -60, ground - 70 - Math.round(camera * 0.3));
+    garden.draw(ctx, 'garden-layers/bed-0', -20, ground - 58);
+    for (let x = 0; x < W; x += 64) runner.draw(ctx, 'runner-ground/path-0', x, ground);
+    sprites.draw(ctx, 'stack-stand/bench-0', (W - 88) / 2, ground - 11);
+    const top = (i) => ground - 11 - (i + 1) * BOX_H;
+    const width = (i) => widths[Math.min(i, 6)];
+    for (let i = 0; i < placed; i++) drawBox(ctx, 48, top(i), width(i), i, i === 3 || i === 6 ? 'right' : null);
+    const side = step % 2 ? 1 : -1;
+    const x = Math.round(48 + side * 130 * (1 - clamp01(part / 0.8)));
+    const y = top(placed) - 7 + Math.round(7 * ease(clamp01((part - 0.8) / 0.15)));
+    drawBox(ctx, x, y, width(placed), placed);
+    ctx.save();
+    ctx.translate(x + width(placed) / 2, top(placed) - 28);
+    if (side > 0) ctx.scale(-1, 1);
+    garden.draw(ctx, `garden-bee/bee-${Math.floor(t * 16) % 4}`, -12, 0);
+    ctx.restore();
   };
 }
 
@@ -59,10 +55,7 @@ function memoryFlip(ctx, atlas) {
   const ICONS = ['heart', 'star', 'gem', 'star', 'gem', 'heart'];
   const ORDER = [0, 5, 1, 3, 2, 4];
   return (t) => {
-    ctx.fillStyle = '#2a1c4d';
-    ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = '#33235c';
-    for (let y = 0; y < H; y += 8) for (let x = (y / 8 % 2) * 8; x < W; x += 16) ctx.fillRect(x, y, 8, 8);
+    drawCloth(ctx, W, H);
     const now = t % 7;
     ICONS.forEach((icon, i) => {
       const start = 0.4 + ORDER.indexOf(i) * 0.6;
@@ -102,9 +95,7 @@ function hiveMind(ctx, atlas) {
 
 /** A real solved 6×6 board: marks appear, then the queens land. */
 function queenBees(ctx, atlas) {
-  const BOARD = ['AABBBB', 'AAABCB', 'DAACCC', 'DDEECC', 'DFFEEE', 'FFFFEE'];
-  const QUEENS = [1, 3, 5, 0, 4, 2]; // column in each row
-  const COLORS = { A: '#ffb35c', B: '#a8f29a', C: '#b3f4ff', D: '#d9a3ff', E: '#fff07a', F: '#ff7b7b' };
+  const COLORS = ['#ffb35c', '#a8f29a', '#b3f4ff', '#d9a3ff', '#fff07a', '#ff7b7b'];
   const CELL = 15;
   return (t) => {
     ctx.fillStyle = '#16232f';
@@ -113,15 +104,15 @@ function queenBees(ctx, atlas) {
     const left = (W - CELL * 6) / 2;
     const now = t % 7;
     const shown = Math.floor(clamp01((now - 0.3) / 3.6) * 6);
-    BOARD.forEach((row, r) => [...row].forEach((bed, c) => {
+    DEMO_REGIONS.forEach((row, r) => row.forEach((bed, c) => {
       const x = left + c * CELL;
       const y = r * CELL;
       ctx.fillStyle = COLORS[bed];
       ctx.fillRect(x, y, CELL, CELL);
       ctx.fillStyle = OUTLINE;
-      if (r > 0 && BOARD[r - 1][c] !== bed) ctx.fillRect(x, y, CELL, 1);
+      if (r > 0 && DEMO_REGIONS[r - 1][c] !== bed) ctx.fillRect(x, y, CELL, 1);
       if (c > 0 && row[c - 1] !== bed) ctx.fillRect(x, y, 1, CELL);
-      if (r < shown && QUEENS[r] !== c) {
+      if (r < shown && DEMO_QUEENS[r] !== c) {
         ctx.fillStyle = 'rgba(26, 20, 35, 0.35)';
         for (const d of [-1, 0, 1]) {
           ctx.fillRect(x + 7 + d, y + 7 + d, 1, 1);
@@ -135,7 +126,7 @@ function queenBees(ctx, atlas) {
     for (let r = 0; r < shown; r++) {
       const landed = clamp01((now - 0.3 - (r + 1) * 0.6) / 0.2);
       const hop = now > 4.4 ? Math.max(0, Math.sin((now - 4.4) * 9 - r * 0.7)) * 3 * clamp01((6.2 - now) / 0.6) : 0;
-      atlas.draw(ctx, 'queen-bees/queen-0', left + QUEENS[r] * CELL, Math.round(r * CELL + 1 - (1 - landed) * 5 - hop));
+      atlas.draw(ctx, 'queen-bees/queen-0', left + DEMO_QUEENS[r] * CELL, Math.round(r * CELL + 1 - (1 - landed) * 5 - hop));
     }
   };
 }
@@ -182,7 +173,7 @@ function dodgeRunner(ctx, garden, runner) {
 
 const SCENES = {
   'dodge-runner': { scene: dodgeRunner, atlases: ['garden', 'dodge-runner'], still: 0.35 },
-  'stack-tower': { scene: stackTower, still: 5 },
+  'stack-tower': { scene: stackTower, atlases: ['garden', 'dodge-runner', 'stack-tower'], still: 4.75 },
   'memory-flip': { scene: memoryFlip, atlases: ['memory-flip'], still: 3.2 },
   'hive-mind': { scene: hiveMind, atlases: ['hive-mind'], still: 1.1 },
   'queen-bees': { scene: queenBees, atlases: ['queen-bees'], still: 4.2 },

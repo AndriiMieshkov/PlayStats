@@ -103,6 +103,22 @@ describe('garden sprite sheet', () => {
   });
 });
 
+describe('stack-tower sprite sheet', () => {
+  const { data, frames, png } = loadSheet('stack-tower');
+
+  it('matches its PNG and has every frame the game draws', () => {
+    assert.deepEqual(png, { w: data.meta.size.w, h: data.meta.size.h });
+    const boxes = ['cyan', 'green', 'yellow', 'orange', 'red', 'purple', 'blue', 'sawn-left', 'sawn-right'];
+    const expected = [...boxes.map((name) => [`stack-boxes/${name}`, 24, 12]), ['stack-stand/bench', 88, 12],
+      ...['dusk', 'night', 'stars'].map((name) => [`stack-sky/${name}`, 16, 256])];
+    for (const [name, w, h] of expected) {
+      const f = frames.get(`${name}-0`);
+      assert.ok(f, `missing ${name}-0`);
+      assert.deepEqual([f.w, f.h], [w, h], name);
+    }
+  });
+});
+
 describe('dodge-runner sprite sheet', () => {
   const { data, frames, png } = loadSheet('dodge-runner');
 

@@ -17,19 +17,22 @@ const EMPTY_THRESHOLD = 2;      // nectar below this plays the "nothing here" so
 const FLOWER_TYPES = ['daisy', 'tulip', 'bluebell'];
 /** Report marker colours by nectar found (palette): nothing, a little, some, a lot, rich. Mirrored in index.html. */
 const REPORT_COLOURS = [[0, '#5f6b7a'], [EMPTY_THRESHOLD, '#fff07a'], [10, '#ffd23f'], [25, '#f5862e'], [50, '#e8434f']];
+const ARC = 14;                 // how high bees fly over the straight line to their spot
+const BANNER_MS = 1100;         // "Day 2" on the meadow
+const DEMO_LAUNCH_MS = 420;
 const TEAM_OUTLINE = { player: '#1a1423', rival: '#d9a3ff' };
 
 const canvas = document.getElementById('game');
 const ctx = setupPixelCanvas(canvas, WIDTH, HEIGHT);
 const page = createGamePage(GAME, { sounds: SOUNDS });
-const { el, sfx } = page;
+const { el, sfx, reducedMotion } = page;
 
 let atlas;
 let background;   // pre-rendered grass
 
 // ---------- game state ----------
 
-let state = 'loading'; // 'loading' | 'ready' | 'player' (placing pins) | 'flying' | 'over'
+let state = 'loading'; // 'loading' | 'demo' | 'player' (placing pins) | 'flying' | 'over'
 let meadow;
 let rival;            // the Bees Algorithm
 let flowers;          // per patch: [{ x, y, type }], shown when the week is over
@@ -42,6 +45,9 @@ let totals;
 let results;          // today's harvests per team
 let session;
 let showMind = false;
+let bannerAt = -Infinity;
+let revealedAt = 0;   // when the flowers started to show
+let demoAt = 0;
 
 function newGame() {
   const seed = (Date.now() ^ (Math.random() * 2 ** 32)) >>> 0;
@@ -54,7 +60,6 @@ function newGame() {
   drops = [];
   day = 1;
   totals = { player: 0, rival: 0 };
-  updateHud();
 }
 
 /** Flowers scattered over a patch; richer patches get more. */
@@ -93,15 +98,20 @@ function beePosition(bee, now) {
   if (t < 0) return null;
   const ease = (p) => p * p * (3 - 2 * p);
   const lerp = (a, b, p) => ({ x: a.x + (b.x - a.x) * p, y: a.y + (b.y - a.y) * p });
-  if (t < bee.flightMs) return { ...lerp(bee.hive, bee.target, ease(t / bee.flightMs)), phase: 'out' };
-  if (t < bee.flightMs + GATHER_MS) return { ...bee.target, phase: 'gather' };
+  const height = (p) => Math.sin(p * Math.PI) * ARC;
+  if (t < bee.flightMs) return { ...lerp(bee.hive, bee.target, ease(t / bee.flightMs)), height: height(t / bee.flightMs), phase: 'out' };
+  if (t < bee.flightMs + GATHER_MS) return { ...bee.target, height: 0, phase: 'gather' };
   const back = (t - bee.flightMs - GATHER_MS) / bee.flightMs;
-  if (back < 1) return { ...lerp(bee.target, bee.hive, ease(back)), phase: 'back' };
-  return { ...bee.hive, phase: 'home' };
+  if (back < 1) return { ...lerp(bee.target, bee.hive, ease(back)), height: height(back), phase: 'back' };
+  return { ...bee.hive, height: 0, phase: 'home' };
 }
 
 function arrive(bee) {
   bee.harvested = true;
+  if (state === 'demo') {
+    drops.push({ x: bee.target.x, y: bee.target.y - 4, born: performance.now() });
+    return;
+  }
   const amount = harvest(meadow, bee.target.x, bee.target.y);
   totals[bee.team] += amount;
   reports.push({ x: bee.target.x, y: bee.target.y, amount, team: bee.team, day });
@@ -150,6 +160,7 @@ function endDay() {
   day += 1;
   setDay(meadow, day);
   state = 'player';
+  bannerAt = performance.now();
   setStatus(`Day ${day}: a new patch bloomed somewhere. Tap ${BEES_PER_DAY} spots.`);
   updateHud();
 }
@@ -157,6 +168,8 @@ function endDay() {
 function start() {
   sfx.play('button');
   newGame();
+  updateHud();
+  bannerAt = performance.now();
   session = page.startSession();
   state = 'player';
   setStatus(`Day 1: tap ${BEES_PER_DAY} spots to send your bees.`);
@@ -165,6 +178,7 @@ function start() {
 
 function gameOver() {
   state = 'over';
+  revealedAt = performance.now();
   setStatus('The flowers are revealed: see where the nectar was.');
   const you = scoreFor(totals.player);
   const them = scoreFor(totals.rival);
@@ -176,12 +190,21 @@ function gameOver() {
   });
 }
 
+/** Behind the start card the flowers are in the open and both hives' bees keep commuting to them. */
+function playDemo(now) {
+  if (now < demoAt) return;
+  demoAt = now + DEMO_LAUNCH_MS;
+  const patch = Math.floor(Math.random() * flowers.length);
+  const flower = flowers[patch][Math.floor(Math.random() * flowers[patch].length)];
+  launch(Math.random() < 0.5 ? 'player' : 'rival', flower);
+}
+
 canvas.addEventListener('pointerdown', (event) => {
   event.preventDefault();
   if (state !== 'player') return;
   const { x, y } = toCanvasPoint(canvas, event);
   if (x < FIELD.left || x > FIELD.right || y < FIELD.top || y > FIELD.bottom) return;
-  pins.push({ x, y });
+  pins.push({ x, y, at: performance.now() });
   sfx.play('buzz');
   const left = BEES_PER_DAY - pins.length;
   if (left === 0) fly();
@@ -211,10 +234,16 @@ function buildBackground() {
 
 /** End of the week: every patch that bloomed, with fewer flowers the more it was drained. */
 function drawFlowers() {
-  for (const patch of blooming(meadow)) {
+  const demo = state === 'demo';
+  const grown = demo || reducedMotion.matches ? Infinity : performance.now() - revealedAt;
+  for (const patch of demo ? meadow.patches : blooming(meadow)) {
     const i = meadow.patches.indexOf(patch);
     const left = Math.ceil(flowers[i].length * Math.max(0, patch.amount / patch.initial));
-    flowers[i].slice(0, left).forEach((f) => atlas.draw(ctx, `hive-flowers/${f.type}-0`, Math.round(f.x - 3), Math.round(f.y - 4)));
+    // They pop up one after another
+    flowers[i].slice(0, left).forEach((f, n) => {
+      const age = grown - i * 60 - n * 30;
+      if (age > 0) atlas.draw(ctx, `hive-flowers/${f.type}-0`, Math.round(f.x - 3), Math.round(f.y - 4) - (age < 90 ? 2 : 0));
+    });
   }
 }
 
@@ -234,14 +263,18 @@ function drawReports() {
   ctx.globalAlpha = 1;
 }
 
-/** Today's chosen spots: a small cross in the player's colour. */
-function drawPins() {
+/** Today's chosen spots: a small cross, with a ring that closes in when it is placed. */
+function drawPins(now) {
   ctx.fillStyle = '#fff6e0';
   for (const pin of pins) {
     const x = Math.round(pin.x);
     const y = Math.round(pin.y);
     ctx.fillRect(x - 2, y, 5, 1);
     ctx.fillRect(x, y - 2, 1, 5);
+    const ring = Math.round(9 - (now - pin.at) / 25);
+    if (ring > 3 && !reducedMotion.matches) {
+      for (const [dx, dy] of [[-ring, 0], [ring, 0], [0, -ring], [0, ring]]) ctx.fillRect(x + dx, y + dy, 1, 1);
+    }
   }
 }
 
@@ -264,8 +297,10 @@ function drawBee(bee, now) {
   const goingLeft = (pos.phase === 'back' ? bee.hive.x - bee.target.x : bee.target.x - bee.hive.x) < 0;
   const bob = pos.phase === 'gather' ? Math.round(Math.sin(now / 60)) : 0;
   const name = `hive-bees/${bee.team === 'player' ? 'bee' : 'rival'}-${frame}`;
+  ctx.fillStyle = 'rgba(26, 20, 35, 0.3)'; // the shadow runs along the ground
+  ctx.fillRect(Math.round(pos.x) - 3, Math.round(pos.y) + 5, 6, 2);
   ctx.save();
-  ctx.translate(Math.round(pos.x), Math.round(pos.y) + bob);
+  ctx.translate(Math.round(pos.x), Math.round(pos.y - pos.height) + bob);
   if (goingLeft) ctx.scale(-1, 1);
   atlas.draw(ctx, name, -6, -6);
   ctx.restore();
@@ -281,22 +316,37 @@ function drawDrops(now) {
   }
 }
 
+function drawBanner(now) {
+  const t = (now - bannerAt) / BANNER_MS;
+  if (t < 0 || t > 1) return;
+  ctx.globalAlpha = Math.min(1, t * 8, (1 - t) * 5);
+  ctx.fillStyle = 'rgba(20, 16, 31, 0.8)';
+  ctx.fillRect(0, 70, WIDTH, 24);
+  ctx.fillStyle = '#ffd23f';
+  ctx.font = '8px "Press Start 2P", monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText(`Day ${day}`, WIDTH / 2, 86);
+  ctx.globalAlpha = 1;
+}
+
 function draw(now) {
   ctx.drawImage(background, 0, 0);
-  if (meadow && state === 'over') drawFlowers();
+  if (meadow && (state === 'over' || state === 'demo')) drawFlowers();
   if (meadow) {
     drawReports();
-    drawPins();
+    drawPins(now);
   }
-  if (meadow && showMind) drawMind();
+  if (meadow && showMind && state !== 'demo') drawMind();
   atlas.draw(ctx, 'hive-hives/player-0', HIVES.player.x - 11, HIVES.player.y - 14);
   atlas.draw(ctx, 'hive-hives/rival-0', HIVES.rival.x - 11, HIVES.rival.y - 14);
   bees.forEach((bee) => drawBee(bee, now));
   drawDrops(now);
+  drawBanner(now);
 }
 
 function loop(now) {
-  if (state === 'flying' || state === 'over') updateFlights(now);
+  if (state === 'demo' && !reducedMotion.matches) playDemo(now);
+  if (state === 'flying' || state === 'over' || state === 'demo') updateFlights(now);
   draw(now);
   requestAnimationFrame(loop);
 }
@@ -306,7 +356,7 @@ loadAtlas(GAME)
     atlas = loaded;
     background = buildBackground();
     newGame();
-    state = 'ready';
+    state = 'demo';
     requestAnimationFrame(loop);
   })
   .catch(() => page.showError('Could not load the game art. Please reload the page.'));

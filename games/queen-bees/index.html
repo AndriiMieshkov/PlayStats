@@ -35,11 +35,13 @@
         <div class="stage stage-square">
           <canvas id="game" class="drag-input" aria-label="Queen Bees board: tap a cell to mark it, tap again for a queen. Arrow keys and Space also work."></canvas>
           <div class="overlay" id="overlay">
-            <h2 id="overlay-title">Queen Bees</h2>
-            <p id="overlay-text">One queen per row, column and flower bed. Queens never touch, not even diagonally. 3 boards: the faster, the more points.</p>
-            <p class="big" id="overlay-score" hidden></p>
-            <p class="result" id="overlay-result"></p>
-            <button class="btn" id="play" type="button">Play</button>
+            <div class="overlay-card">
+              <h2 id="overlay-title">Queen Bees</h2>
+              <p id="overlay-text">One queen per row, column and flower bed. No two may touch.</p>
+              <p class="big" id="overlay-score" hidden></p>
+              <p class="result" id="overlay-result"></p>
+              <button class="btn" id="play" type="button">Play</button>
+            </div>
           </div>
         </div>
         <p class="status-line" id="status" aria-live="polite"></p>
