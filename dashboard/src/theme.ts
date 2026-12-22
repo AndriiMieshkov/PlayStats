@@ -10,24 +10,24 @@ export type ResolvedTheme = 'light' | 'dark'
  */
 export const CHART_PALETTE = {
   light: {
-    surface: '#fcfcfb',
-    grid: '#e1e0d9',
-    axis: '#c3c2b7',
-    muted: '#898781',
-    label: '#52514e', // secondary text ink for value labels
-    series1: '#2a78d6',
-    series2: '#eb6834',
+    surface: '#fffaf0',
+    grid: '#ebe0cb',
+    axis: '#c9b896',
+    muted: '#6f6485',
+    label: '#4a3d63', // secondary text ink for value labels
+    series1: '#3a5fd6',
+    series2: '#d0671f',
     funnel: ['#104281', '#1c5cab', '#2a78d6', '#5598e7', '#86b6ef'],
   },
   dark: {
-    surface: '#1a1a19',
-    grid: '#2c2c2a',
-    axis: '#383835',
-    muted: '#898781',
-    label: '#c3c2b7',
+    surface: '#221a33',
+    grid: '#372a50',
+    axis: '#5a4880',
+    muted: '#a99bc2',
+    label: '#d6cbe6',
     series1: '#3987e5',
-    series2: '#d95926',
-    funnel: ['#cde2fb', '#86b6ef', '#3987e5', '#256abf', '#184f95'],
+    series2: '#d08a1f',
+    funnel: ['#cde2fb', '#9ec5f4', '#6da7ec', '#3987e5', '#256abf'],
   },
 } as const
 

@@ -97,8 +97,8 @@ export const getGames = (signal?: AbortSignal) => get<Game[]>('/api/games', sign
 export const getStats = (game: string, days: number, signal?: AbortSignal) =>
   get<Stats>(`/api/games/${encodeURIComponent(game)}/stats?days=${days}`, signal)
 
-export const getLeaderboard = (game: string, period: Period, signal?: AbortSignal) =>
-  get<Leaderboard>(`/api/games/${encodeURIComponent(game)}/leaderboard?period=${period}&limit=10`, signal)
+export const getLeaderboard = (game: string, period: Period, signal?: AbortSignal, limit = 10) =>
+  get<Leaderboard>(`/api/games/${encodeURIComponent(game)}/leaderboard?period=${period}&limit=${limit}`, signal)
 
 export interface LiveScore {
   username: string
@@ -115,25 +115,43 @@ export interface LiveHandlers {
   leaderboard?: () => void
 }
 
+const LIVE_RETRY_MS = 10_000
+const LIVE_OPEN_DELAY_MS = 400
+
 /**
- * Live updates for one game over Server-Sent Events. The browser reconnects by itself after errors;
+ * Live updates for one game over Server-Sent Events. The browser reconnects by itself after a lost connection, but
+ * gives up when the server refuses (429: too many open streams), so that case is retried here. The stream opens
+ * after a short delay: clicking quickly through the games must not use up the visitor's streams.
  * onStatus reports whether the stream is currently open. Returns a function that closes it.
  */
 export function watchGame(game: string, handlers: LiveHandlers, onStatus: (connected: boolean) => void): () => void {
   if (typeof EventSource === 'undefined') return () => {}
-  const source = new EventSource(`${API_URL}/api/games/${encodeURIComponent(game)}/live`)
-  source.onopen = () => onStatus(true)
-  source.onerror = () => onStatus(false)
-  for (const [name, handler] of Object.entries(handlers)) {
-    source.addEventListener(name, (event) => {
-      try {
-        handler(JSON.parse((event as MessageEvent<string>).data))
-      } catch {
-        // ignore malformed events
-      }
-    })
+  let source: EventSource | undefined
+  let timer = setTimeout(open, LIVE_OPEN_DELAY_MS)
+
+  function open() {
+    const stream = new EventSource(`${API_URL}/api/games/${encodeURIComponent(game)}/live`)
+    source = stream
+    stream.onopen = () => onStatus(true)
+    stream.onerror = () => {
+      onStatus(false)
+      if (stream.readyState === EventSource.CLOSED) timer = setTimeout(open, LIVE_RETRY_MS)
+    }
+    for (const [name, handler] of Object.entries(handlers)) {
+      stream.addEventListener(name, (event) => {
+        try {
+          handler(JSON.parse((event as MessageEvent<string>).data))
+        } catch {
+          // ignore malformed events
+        }
+      })
+    }
   }
-  return () => source.close()
+
+  return () => {
+    clearTimeout(timer)
+    source?.close()
+  }
 }
 
 /**

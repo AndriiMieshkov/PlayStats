@@ -46,7 +46,7 @@ Create **two** projects from the same repo (**Add New → Project**, import the 
 | Project name | Root Directory | Environment variable |
 |--------------|----------------|----------------------|
 | `playstats-games` | `games` | `PLAYSTATS_API_URL` = API URL (no trailing slash); optional `PLAYSTATS_DASHBOARD_URL` for the home page's dashboard link (defaults to the live one) |
-| `playstats-dashboard` | `dashboard` | `VITE_API_URL` = API URL (no trailing slash) |
+| `playstats-dashboard` | `dashboard` | `VITE_API_URL` = API URL (no trailing slash); optional `VITE_GAMES_URL` for the Play links (defaults to the live arcade) |
 
 Build settings come from each folder's `vercel.json`; leave them as detected. Deploy both and note their URLs, e.g. `https://playstats-games.vercel.app`.
 

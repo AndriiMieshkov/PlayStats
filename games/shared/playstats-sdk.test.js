@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
-import { afterEach, it } from 'node:test';
+import { afterEach, it, mock } from 'node:test';
 import { newSessionId, startSession, watchGame } from './playstats-sdk.js';
 
 /** Minimal stand-in for the browser's EventSource. */
 class FakeEventSource {
+  static CLOSED = 2;
   static last;
+  readyState = 1;
   listeners = {};
   closed = false;
   constructor(url) {
@@ -92,5 +94,22 @@ it('makes valid session ids without crypto.randomUUID (plain http on a local net
     assert.equal(new Set(ids).size, 50);
   } finally {
     Object.defineProperty(crypto, 'randomUUID', { value: native, configurable: true });
+  }
+});
+
+it('opens the live stream again after the server refused it', () => {
+  globalThis.EventSource = FakeEventSource;
+  mock.timers.enable({ apis: ['setTimeout'] });
+  try {
+    const stop = watchGame('hive-mind', {});
+    const refused = FakeEventSource.last;
+    refused.readyState = FakeEventSource.CLOSED;
+    refused.onerror();
+    mock.timers.tick(10_000);
+    assert.notEqual(FakeEventSource.last, refused);
+    stop();
+    assert.ok(FakeEventSource.last.closed);
+  } finally {
+    mock.timers.reset();
   }
 });

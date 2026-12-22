@@ -1,10 +1,12 @@
 import type { Totals } from '../api'
 import { formatCount, formatDuration, formatPercent } from '../format'
 
-interface Tile {
+export interface Tile {
   label: string
   value: string
   detail: string
+  /** The value is a name, not a number: smaller type */
+  isText?: boolean
 }
 
 export function StatTiles({ totals, retentionDays }: { totals: Totals; retentionDays: number }) {
@@ -21,12 +23,16 @@ export function StatTiles({ totals, retentionDays }: { totals: Totals; retention
       : { label: 'Players', value: formatCount(totals.uniquePlayers), detail: 'Logged-in players' },
   ]
 
+  return <Tiles tiles={tiles} />
+}
+
+export function Tiles({ tiles }: { tiles: Tile[] }) {
   return (
     <section className="tiles" aria-label="Key numbers">
       {tiles.map((tile) => (
         <div className="card tile" key={tile.label}>
           <p className="tile-label">{tile.label}</p>
-          <p className="tile-value">{tile.value}</p>
+          <p className={tile.isText ? 'tile-value tile-value-text' : 'tile-value'}>{tile.value}</p>
           <p className="tile-detail">{tile.detail}</p>
         </div>
       ))}

@@ -1,7 +1,7 @@
 import type { LiveActivity, LiveScore } from '../api'
 import { formatCount } from '../format'
 
-export type FeedItem = { id: number; at: Date; game: string } & (
+export type FeedItem = { id: number; at: Date } & (
   | { kind: 'score'; data: LiveScore }
   | { kind: 'activity'; data: LiveActivity }
 )

@@ -30,7 +30,7 @@ function PlaysTooltip({ active, label, payload }: TooltipProps) {
   )
 }
 
-export function PlaysChart({ data }: { data: DailyPlays[] }) {
+export function PlaysChart({ data, subtitle = 'Sessions started and finished, by UTC day' }: { data: DailyPlays[]; subtitle?: string }) {
   const palette = useChartPalette()
   const [showTable, setShowTable] = useState(false)
 
@@ -60,7 +60,7 @@ export function PlaysChart({ data }: { data: DailyPlays[] }) {
       <header className="card-header">
         <div>
           <h2>Plays per day</h2>
-          <p className="subtitle">Sessions started and finished, by UTC day</p>
+          <p className="subtitle">{subtitle}</p>
         </div>
         <button type="button" className="link-button" onClick={() => setShowTable((v) => !v)}>
           {showTable ? 'Show chart' : 'Show table'}

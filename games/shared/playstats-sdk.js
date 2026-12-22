@@ -12,6 +12,7 @@
 import { API_URL } from '../config.js';
 
 const TOKEN_KEY = 'playstats.auth';
+const LIVE_RETRY_MS = 10_000;
 
 export class ApiError extends Error {
   constructor(status, detail) {
@@ -156,17 +157,31 @@ export const getLeaderboard = (game, period = 'all', limit = 10) =>
  */
 export function watchGame(game, handlers, onStatus = () => {}) {
   if (typeof EventSource === 'undefined') return () => {};
-  const source = new EventSource(`${API_URL}/api/games/${encodeURIComponent(game)}/live`);
-  source.onopen = () => onStatus(true);
-  source.onerror = () => onStatus(false);
-  for (const [name, handler] of Object.entries(handlers)) {
-    source.addEventListener(name, (event) => {
-      let data;
-      try { data = JSON.parse(event.data); } catch { return; } // ignore malformed events
-      handler(data);
-    });
+  let source;
+  let timer;
+
+  function open() {
+    source = new EventSource(`${API_URL}/api/games/${encodeURIComponent(game)}/live`);
+    source.onopen = () => onStatus(true);
+    source.onerror = () => {
+      onStatus(false);
+      // The browser reconnects after a lost connection, but gives up when the server refuses (429): try again
+      if (source.readyState === EventSource.CLOSED) timer = setTimeout(open, LIVE_RETRY_MS);
+    };
+    for (const [name, handler] of Object.entries(handlers)) {
+      source.addEventListener(name, (event) => {
+        let data;
+        try { data = JSON.parse(event.data); } catch { return; } // ignore malformed events
+        handler(data);
+      });
+    }
   }
-  return () => source.close();
+
+  open();
+  return () => {
+    clearTimeout(timer);
+    source.close();
+  };
 }
 
 // ---------- play sessions ----------

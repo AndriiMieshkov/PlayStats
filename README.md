@@ -67,7 +67,7 @@ All five are vanilla JS on a small pixel canvas with Aseprite pixel art and synt
 - **Server-authoritative puzzle game:** boards generated on the server with a guaranteed unique solution; the server checks, times and scores them
 - Global and weekly leaderboards
 - Gameplay analytics (start / finish / drop-off funnel) with data retention
-- Dashboard with plays per day, completion rate, drop-off funnel, top players and a live activity feed
+- Dashboard that opens on an overview of all games, with a page per game: plays per day, completion rate, drop-off funnel, top players and a live activity feed
 - **Live updates** over Server-Sent Events: leaderboards and dashboard stats refresh the moment someone plays
 - **Admin panel** for moderation (remove cheated scores) and server metrics
 - **Production readiness:** Prometheus metrics, JSON logs with request ids, audit log, health checks

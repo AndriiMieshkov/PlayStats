@@ -6,12 +6,16 @@ import { LiveFeed, type FeedItem } from './LiveFeed'
 
 afterEach(() => {
   cleanup()
+  vi.useRealTimers()
   vi.unstubAllGlobals()
 })
 
 /** Minimal stand-in for the browser's EventSource. */
 class FakeEventSource {
+  static readonly CLOSED = 2
   static last: FakeEventSource
+  static opened = 0
+  readyState = 1
   listeners: Record<string, (event: { data: string }) => void> = {}
   onopen: (() => void) | null = null
   onerror: (() => void) | null = null
@@ -21,6 +25,7 @@ class FakeEventSource {
   constructor(url: string) {
     this.url = url
     FakeEventSource.last = this
+    FakeEventSource.opened++
   }
 
   addEventListener(name: string, listener: (event: { data: string }) => void) {
@@ -38,10 +43,12 @@ class FakeEventSource {
 
 describe('watchGame', () => {
   it('passes parsed events to handlers and reports the connection', () => {
+    vi.useFakeTimers()
     vi.stubGlobal('EventSource', FakeEventSource)
     const score = vi.fn()
     const status = vi.fn()
     const stop = watchGame('hive-mind', { score }, status)
+    vi.runAllTimers()
     const source = FakeEventSource.last
 
     expect(source.url).toMatch(/\/api\/games\/hive-mind\/live$/)
@@ -55,6 +62,37 @@ describe('watchGame', () => {
     stop()
     expect(source.closed).toBe(true)
   })
+
+  it('tries again when the server refuses the stream, until it is stopped', () => {
+    vi.useFakeTimers()
+    vi.stubGlobal('EventSource', FakeEventSource)
+    FakeEventSource.opened = 0
+    const stop = watchGame('hive-mind', {}, () => {})
+    vi.runAllTimers()
+    FakeEventSource.last.onerror?.() // connection lost: the browser reconnects by itself
+    vi.runAllTimers()
+    expect(FakeEventSource.opened).toBe(1)
+
+    FakeEventSource.last.readyState = FakeEventSource.CLOSED // refused: the browser gives up
+    FakeEventSource.last.onerror?.()
+    vi.runAllTimers()
+    expect(FakeEventSource.opened).toBe(2)
+
+    FakeEventSource.last.readyState = FakeEventSource.CLOSED
+    FakeEventSource.last.onerror?.()
+    stop()
+    vi.runAllTimers()
+    expect(FakeEventSource.opened).toBe(2)
+  })
+
+  it('opens nothing when the visitor moves on at once', () => {
+    vi.useFakeTimers()
+    vi.stubGlobal('EventSource', FakeEventSource)
+    FakeEventSource.opened = 0
+    watchGame('hive-mind', {}, () => {})()
+    vi.runAllTimers()
+    expect(FakeEventSource.opened).toBe(0)
+  })
 })
 
 describe('LiveFeed', () => {
@@ -62,8 +100,8 @@ describe('LiveFeed', () => {
 
   it('shows scores and session activity', () => {
     const items: FeedItem[] = [
-      { id: 2, at, game: 'stack-tower', kind: 'score', data: { username: 'PixelPanda', score: 12_500 } },
-      { id: 1, at, game: 'stack-tower', kind: 'activity', data: { type: 'quit' } },
+      { id: 2, at, kind: 'score', data: { username: 'PixelPanda', score: 12_500 } },
+      { id: 1, at, kind: 'activity', data: { type: 'quit' } },
     ]
     render(<LiveFeed items={items} connected />)
     expect(screen.getByText('PixelPanda')).toBeTruthy()
